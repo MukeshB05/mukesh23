@@ -1,0 +1,310 @@
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { PREVIEW_DEVICES, PREVIEW_PRESETS } from '../data/siteData';
+import { type DeviceKind, PreviewMode } from '../types';
+
+interface WebsitePreviewerProps {
+  externalUrl?: string;
+  externalRequestId?: number;
+}
+
+const MODE_OPTIONS: Array<{ id: PreviewMode; label: string }> = [
+  { id: PreviewMode.All, label: 'All Devices' },
+  { id: PreviewMode.Desktop, label: 'Desktop' },
+  { id: PreviewMode.Tablet, label: 'Tablet' },
+  { id: PreviewMode.Mobile, label: 'Mobile' },
+  { id: PreviewMode.Tv, label: 'Smart TV' }
+];
+
+function normalizePreviewUrl(raw: string): { url?: string; error?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { error: 'Please enter a website URL to preview.' };
+  }
+
+  const candidate = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { error: 'Only http:// and https:// website URLs are supported.' };
+    }
+    if (!parsed.hostname || !parsed.hostname.includes('.')) {
+      return { error: 'Please enter a valid domain name (e.g. example.com).' };
+    }
+    return { url: parsed.toString() };
+  } catch {
+    return { error: 'Please enter a valid website URL (e.g. https://example.com).' };
+  }
+}
+
+interface PreviewDeviceCardProps {
+  id: DeviceKind;
+  name: string;
+  width: number;
+  height: number;
+  url: string;
+  reloadKey: number;
+}
+
+function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewDeviceCardProps) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(width);
+
+  useEffect(() => {
+    const node = viewportRef.current;
+    if (!node) return;
+
+    const updateWidth = () => {
+      const next = node.clientWidth;
+      if (next > 0) setContainerWidth(next);
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }
+
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
+  }, []);
+
+  const scale = Math.min(1, containerWidth / width);
+  const scaledHeight = Math.max(180, Math.round(height * scale));
+
+  return (
+    <div className="wsp-device-card" data-device={id}>
+      <div className="wsp-device-bar">
+        <span className="wsp-device-name">{name}</span>
+        <span className="wsp-device-size">
+          {width} &times; {height}
+        </span>
+      </div>
+
+      <div
+        ref={viewportRef}
+        className="wsp-viewport"
+        style={{ height: `${scaledHeight}px` }}
+      >
+        <iframe
+          key={`${id}-${reloadKey}-${url}`}
+          src={url}
+          title={`${name} preview of ${url}`}
+          className="wsp-frame"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          style={{
+            width: `${width}px`,
+            height: `${height}px`,
+            transform: `scale(${scale})`
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function WebsitePreviewer({
+  externalUrl,
+  externalRequestId
+}: WebsitePreviewerProps) {
+  const sectionRef = useRef<HTMLDivElement | null>(null);
+  const [inputValue, setInputValue] = useState('');
+  const [loadedUrl, setLoadedUrl] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [statusKind, setStatusKind] = useState<'idle' | 'ok' | 'err'>('idle');
+  const [mode, setMode] = useState<PreviewMode>(PreviewMode.All);
+  const [landscape, setLandscape] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const loadUrl = (raw: string, scrollIntoView = false) => {
+    const result = normalizePreviewUrl(raw);
+    if (result.error || !result.url) {
+      setStatusKind('err');
+      setStatusMessage(result.error ?? 'Please enter a valid website URL.');
+      return;
+    }
+
+    setInputValue(result.url);
+    setLoadedUrl(result.url);
+    setReloadKey((prev) => prev + 1);
+    setStatusKind('ok');
+    setStatusMessage(`Previewing ${result.url}`);
+
+    if (scrollIntoView) {
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useEffect(() => {
+    if (!externalUrl || !externalRequestId) return;
+    loadUrl(externalUrl, true);
+  }, [externalUrl, externalRequestId]);
+
+  const visibleDevices = useMemo(() => {
+    const list =
+      mode === PreviewMode.All
+        ? PREVIEW_DEVICES
+        : PREVIEW_DEVICES.filter((device) => device.id === mode);
+
+    return list.map((device) => {
+      if (device.rotatable && landscape) {
+        return { ...device, width: device.height, height: device.width };
+      }
+      return device;
+    });
+  }, [mode, landscape]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    loadUrl(inputValue);
+  };
+
+  const handleReload = () => {
+    if (!loadedUrl) {
+      setStatusKind('err');
+      setStatusMessage('Enter a website URL first before reloading.');
+      return;
+    }
+    setReloadKey((prev) => prev + 1);
+    setStatusKind('ok');
+    setStatusMessage(`Reloaded ${loadedUrl}`);
+  };
+
+  return (
+    <div id="website-previewer" ref={sectionRef} className="wsp-section">
+      <div className="wsp-header">
+        <h2>
+          Online Website <span className="color">Preview</span>
+        </h2>
+        <p>
+          Enter any website URL to test how it looks across Desktop, Tablet, Mobile, and Smart TV
+          screens simultaneously.
+        </p>
+      </div>
+
+      <form className="wsp-form" onSubmit={handleSubmit} noValidate>
+        <input
+          type="url"
+          className="wsp-input"
+          placeholder="https://example.com"
+          aria-label="Website URL to preview"
+          value={inputValue}
+          onChange={(event) => setInputValue(event.target.value)}
+        />
+        <button type="submit" className="wsp-submit-btn">
+          Preview
+        </button>
+      </form>
+
+      <p
+        className={
+          statusKind === 'ok'
+            ? 'wsp-status ok'
+            : statusKind === 'err'
+              ? 'wsp-status err'
+              : 'wsp-status'
+        }
+        role="status"
+        aria-live="polite"
+      >
+        {statusMessage}
+      </p>
+
+      <div className="wsp-controls">
+        <div className="wsp-modes" role="tablist" aria-label="Device preview modes">
+          {MODE_OPTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="tab"
+              aria-selected={mode === option.id}
+              className={mode === option.id ? 'wsp-tab active' : 'wsp-tab'}
+              onClick={() => setMode(option.id)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="wsp-actions">
+          <button
+            type="button"
+            className="wsp-action-btn"
+            aria-pressed={landscape}
+            onClick={() => setLandscape((prev) => !prev)}
+          >
+            {landscape ? 'Rotate: Landscape' : 'Rotate: Portrait'}
+          </button>
+          <button type="button" className="wsp-action-btn" onClick={handleReload}>
+            Reload
+          </button>
+          {loadedUrl && (
+            <a
+              href={loadedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="wsp-action-btn"
+            >
+              Open in New Tab
+            </a>
+          )}
+        </div>
+      </div>
+
+      <div className="wsp-presets">
+        <span className="wsp-presets-label">Quick preview:</span>
+        {PREVIEW_PRESETS.map((preset) => (
+          <button
+            key={preset.url}
+            type="button"
+            className="wsp-preset"
+            onClick={() => loadUrl(preset.url)}
+          >
+            {preset.label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        className={
+          mode === PreviewMode.All ? 'wsp-stage mode-all' : `wsp-stage mode-${mode}`
+        }
+      >
+        {!loadedUrl ? (
+          <div className="wsp-empty">
+            <p className="wsp-empty-title">Ready to preview any website</p>
+            <p className="wsp-empty-sub">
+              Paste a web address above or click a quick preview button to inspect responsive
+              layouts across Desktop, Tablet, Mobile, and Smart TV.
+            </p>
+          </div>
+        ) : (
+          <div className="wsp-grid">
+            {visibleDevices.map((device) => (
+              <PreviewDeviceCard
+                key={device.id}
+                id={device.id}
+                name={device.name}
+                width={device.width}
+                height={device.height}
+                url={loadedUrl}
+                reloadKey={reloadKey}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <p className="wsp-note">
+        Note: Some external websites block embedded framing via security headers. If a frame stays
+        blank, use &ldquo;Open in New Tab&rdquo;.
+      </p>
+    </div>
+  );
+}
