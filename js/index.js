@@ -21,18 +21,24 @@
     if (loaderDismissed) return;
     loaderDismissed = true;
 
-    if (hasGsap()) {
-      gsap.to('#loader', 0.8, { y: '-100%', opacity: 0 });
-      gsap.to('#loader', 0, { display: 'none', delay: 0.8 });
-      gsap.to('#header', 0, { display: 'block', delay: 0.2 });
-      gsap.to('#navigation-content', 0, { display: 'flex', delay: 0.8 });
-    } else {
-      var loader = document.getElementById('loader');
-      var header = document.getElementById('header');
-      var nav = document.getElementById('navigation-content');
-      if (loader) loader.style.display = 'none';
-      if (header) header.style.display = 'block';
-      if (nav) nav.style.display = 'flex';
+    var loader = document.getElementById('loader');
+    var header = document.getElementById('header');
+    var nav = document.getElementById('navigation-content');
+    if (header) header.style.display = 'block';
+    if (nav) nav.style.display = 'flex';
+
+    if (hasGsap() && loader) {
+      gsap.to(loader, {
+        duration: 0.7,
+        y: '-100%',
+        opacity: 0,
+        ease: 'power2.inOut',
+        onComplete: function () {
+          loader.style.display = 'none';
+        }
+      });
+    } else if (loader) {
+      loader.style.display = 'none';
     }
   }
 
@@ -41,7 +47,7 @@
     dismissLoader();
   } else {
     $(window).on('load', dismissLoader);
-    setTimeout(dismissLoader, 3000);
+    setTimeout(dismissLoader, 2500);
   }
 
   /* Color theme switcher — validates against allowlist and reuses a single <link> tag */
@@ -76,7 +82,7 @@
       nav.style.display = 'flex';
       if (hasGsap()) {
         gsap.killTweensOf(nav);
-        gsap.to(nav, 0.5, { y: 0 });
+        gsap.to(nav, { duration: 0.5, y: 0 });
       } else {
         nav.style.transform = 'translateY(0)';
       }
@@ -87,9 +93,9 @@
       if (!nav) return;
       if (hasGsap()) {
         gsap.killTweensOf(nav);
-        gsap.to(nav, 0.5, { y: '-100%' });
+        gsap.to(nav, { duration: 0.5, y: '-100%' });
       } else {
-        nav.style.transform = 'translateY(-200%)';
+        nav.style.transform = 'translateY(-100%)';
       }
     }
 

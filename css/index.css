@@ -47,14 +47,18 @@ input[type=number] {
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      height:100vh;
       position: fixed;
-      z-index:100;
-      font-family: poppins;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 100;
+      font-family: poppins, sans-serif;
       background-color: #202020;
       color: whitesmoke;
-      font-size: 70px;
-      width: 100%;
+      font-size: clamp(34px, 9vw, 76px);
+      text-align: center;
+      padding: 0 20px;
   }
 body{
     user-select: none;
@@ -64,32 +68,35 @@ body{
     background: #171717;
 }
 #header{
-    background:#171717;
+    background: #171717;
     height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
     width: 100%;
     overflow: hidden;
-    animation: scale 1.5s ease;
-    position:relative;
+    animation: heroFadeIn .9s ease;
+    position: relative;
     display: block;
 }
 #particles{
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     height: 100%;
-    width: 100vw;
+    width: 100%;
     background-size: cover;
     background-position: 50% 50%;
     display: block;
 }
 
 #navigation-content{
+    position: fixed;
+    inset: 0;
     height: 100vh;
+    height: 100dvh;
     width: 100%;
-    position:fixed;
     z-index: 5;
-    background-color:#020202;
-    transform: translateY(-200%);
+    background-color: #020202;
+    transform: translateY(-100%);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -2590,30 +2597,160 @@ for tabs and large phones
     }
 }
 
-/* ===== Header image slider ===== */
-.header-slider{position:relative;overflow:hidden;z-index:0}
-#particles{z-index:1;pointer-events:none}
-.header-slider .slide{
-    position:absolute;top:0;right:0;
-    height:100vh;width:auto;float:none;
-    opacity:0;transition:opacity 1.2s ease-in-out;
+/* ===== Starting fullscreen hero view (Mobile, Tablet, Desktop & Smart TV) ===== */
+@keyframes heroFadeIn{
+    0%{ opacity: 0; transform: scale(1.02); }
+    100%{ opacity: 1; transform: scale(1); }
 }
-.header-slider .slide.active{opacity:1}
-@media all and (max-width:1025px){
-    /* mobile/tablet: full-screen background slider */
+
+#header .header-image.header-slider{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    float: none;
+    overflow: hidden;
+    z-index: 0;
+    background: #171717;
+}
+#particles{
+    z-index: 1;
+    pointer-events: none;
+}
+.header-slider .slide{
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    float: none;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0;
+    transition: opacity 1.2s ease-in-out;
+}
+.header-slider .slide.active{
+    opacity: 1;
+}
+/* Seamless dark vignette on desktop/Smart TV so the hero fills 100% cleanly */
+.header-slider::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, rgba(23, 23, 23, .92) 0%, rgba(23, 23, 23, .55) 45%, rgba(23, 23, 23, .18) 78%, rgba(23, 23, 23, .45) 100%),
+        linear-gradient(to bottom, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, 0) 25%, rgba(0, 0, 0, 0) 75%, rgba(0, 0, 0, .4) 100%);
+    z-index: 1;
+    pointer-events: none;
+}
+
+#header .header-content{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    float: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    z-index: 2;
+    pointer-events: none;
+}
+#header .header-content-box{
+    padding-right: 0;
+    text-align: center;
+    max-width: 90vw;
+}
+#header .header-content .secondline{
+    padding-top: 0;
+    font-size: clamp(24px, 3.2vw, 52px);
+    color: rgba(255, 255, 255, .92);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, .75);
+}
+#header .social-media-links{
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: auto;
+    padding: 0 28px;
+    z-index: 3;
+    pointer-events: none;
+}
+#header .social-media-links a{
+    pointer-events: auto;
+}
+#header .contact{
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: auto;
+    height: 100%;
+    padding: 0 28px;
+    z-index: 3;
+    pointer-events: none;
+}
+#header .contact a{
+    pointer-events: auto;
+}
+#navigation-bar{
+    z-index: 4;
+}
+.navigation-links a{
+    font-size: clamp(22px, 3.2vw, 34px);
+}
+
+/* Mobile & Tablet: full-bleed background slider with face-safe top crop */
+@media all and (max-width: 1025px){
     #header .header-image.header-slider{
-        position:absolute;top:0;left:0;
-        width:100%;height:100vh;height:100dvh;
-        float:none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        float: none;
     }
     .header-slider .slide{
-        left:0;width:100%;height:100%;
-        object-fit:cover;object-position:center;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
     }
     .header-slider::after{
-        content:"";position:absolute;inset:0;
-        background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.55));
-        z-index:2;
+        background: linear-gradient(rgba(0, 0, 0, .42), rgba(0, 0, 0, .22) 45%, rgba(0, 0, 0, .62));
+    }
+    #header .social-media-links{
+        top: auto;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: auto;
+        padding: 10px 16px;
+        flex-direction: row;
+        gap: 6px;
+    }
+    #header .contact{
+        display: none;
+    }
+}
+
+/* Wide Desktop & Smart TV (1080p, 1440p, 4K) */
+@media all and (min-width: 1441px){
+    #header .social-media-links,
+    #header .contact{
+        padding: 0 3.2vw;
+    }
+    .social-media{
+        width: clamp(24px, 1.8vw, 38px);
+        margin: clamp(8px, .8vh, 16px);
+    }
+    .contact img{
+        height: clamp(30px, 2.2vw, 46px);
+        margin: clamp(10px, 1vh, 18px);
     }
 }
 
@@ -2623,7 +2760,7 @@ for tabs and large phones
 
 /* ===== Contact form status + info links ===== */
 .contact-form{height:auto;min-height:550px}
-.form-status{min-height:22px;margin:0 20px 10px;font-family:poppins;font-size:15px;color:whitesmoke;text-align:center}
+.form-status{min-height:22px;margin:0 20px 10px;font-family:poppins, sans-serif;font-size:15px;color:whitesmoke;text-align:center}
 .form-status.ok{color:#5dd879}
 .form-status.err{color:#ff6b81}
 form button:disabled{opacity:.5;cursor:wait}
