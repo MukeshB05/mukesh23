@@ -147,9 +147,10 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     image: '/assets/aistudio/63d57eda-2f23-44c2-823b-af3f60a0dc08_b0151e49.png',
     imageAlt: 'Mukesh Music 4u',
     imageFit: 'contain',
-    ctaLabel: 'Coming Soon',
-    href: '#portfolio',
-    disabled: true
+    ctaLabel: 'Listen Now',
+    href: 'https://mukeshmusic4u.pages.dev',
+    external: true,
+    previewUrl: 'https://mukeshmusic4u.pages.dev'
   },
   {
     id: 'the-cube',
@@ -197,6 +198,7 @@ export const BLOG_POSTS: BlogPost[] = [
 
 export const PREVIEW_PRESETS: PreviewPreset[] = [
   { label: 'KK Xstream LIVE', url: 'https://kkxstreamlive.pages.dev' },
+  { label: 'Mukesh Music 4u', url: 'https://mukeshmusic4u.pages.dev' },
   { label: 'Online Website Previewer', url: 'https://onlinewebsitepreviewer.com' },
   { label: 'Example.com', url: 'https://example.com' }
 ];
