@@ -73,12 +73,17 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
     return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
+  const isLandscape = width > height;
   const scale = Math.min(1, containerWidth / width);
   const scaledWidth = Math.max(1, Math.round(width * scale));
-  const scaledHeight = Math.max(180, Math.round(height * scale));
+  const scaledHeight = Math.max(100, Math.round(height * scale));
 
   return (
-    <div className="wsp-device-card" data-device={id}>
+    <div
+      className="wsp-device-card"
+      data-device={id}
+      data-orientation={isLandscape ? 'landscape' : 'portrait'}
+    >
       <div className="wsp-device-bar">
         <span className="wsp-device-name">{name}</span>
         <span className="wsp-device-size">
@@ -86,29 +91,51 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
         </span>
       </div>
 
-      <div
-        ref={viewportRef}
-        className="wsp-viewport"
-        style={{ height: `${scaledHeight}px` }}
-      >
-        <div
-          className="wsp-frame-wrap"
-          style={{ width: `${scaledWidth}px`, height: `${scaledHeight}px` }}
-        >
-          <iframe
-            key={`${id}-${reloadKey}-${url}`}
-            src={url}
-            title={`${name} preview of ${url}`}
-            className="wsp-frame"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            style={{
-              width: `${width}px`,
-              height: `${height}px`,
-              transform: `scale(${scale})`
-            }}
-          />
+      <div className="wsp-device-stage">
+        <div className="wsp-device-shell">
+          <div className="wsp-device-bezel">
+            <span className="wsp-device-sensor" aria-hidden="true" />
+
+            <div ref={viewportRef} className="wsp-viewport">
+              <div
+                className="wsp-frame-wrap"
+                style={{ width: `${scaledWidth}px`, height: `${scaledHeight}px` }}
+              >
+                <iframe
+                  key={`${id}-${reloadKey}-${url}`}
+                  src={url}
+                  title={`${name} preview of ${url}`}
+                  className="wsp-frame"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  style={{
+                    width: `${width}px`,
+                    height: `${height}px`,
+                    transform: `scale(${scale})`
+                  }}
+                />
+              </div>
+            </div>
+
+            {id === 'mobile' && <span className="wsp-home-indicator" aria-hidden="true" />}
+            {id === 'desktop' && <span className="wsp-monitor-chin" aria-hidden="true" />}
+            {id === 'tv' && <span className="wsp-tv-led" aria-hidden="true" />}
+          </div>
+
+          {id === 'desktop' && (
+            <div className="wsp-desktop-stand" aria-hidden="true">
+              <span className="wsp-desktop-neck" />
+              <span className="wsp-desktop-base" />
+            </div>
+          )}
+
+          {id === 'tv' && (
+            <div className="wsp-tv-stand" aria-hidden="true">
+              <span className="wsp-tv-foot wsp-tv-foot-left" />
+              <span className="wsp-tv-foot wsp-tv-foot-right" />
+            </div>
+          )}
         </div>
       </div>
     </div>

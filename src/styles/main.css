@@ -1413,9 +1413,43 @@ body {
   border: 1px solid var(--accent-border);
 }
 
+.wsp-device-stage {
+  width: 100%;
+  padding: 22px 18px 24px;
+  background: radial-gradient(circle at top center, #1b1b1b 0%, #0d0d0d 72%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.wsp-device-shell {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.wsp-device-bezel {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  background: #101010;
+}
+
+.wsp-device-sensor {
+  display: block;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
 .wsp-viewport {
   position: relative;
   width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   background: #0a0a0a;
   display: flex;
@@ -1437,6 +1471,226 @@ body {
   border: none;
   background: #fff;
   transform-origin: top left;
+}
+
+/* Desktop Monitor Border & Stand */
+.wsp-device-card[data-device='desktop'] .wsp-device-bezel {
+  padding: 14px 12px 0;
+  border-radius: 16px;
+  border: 2px solid #3c3c42;
+  background: linear-gradient(180deg, #222226 0%, #141417 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 20px 44px rgba(0, 0, 0, 0.65);
+}
+
+.wsp-device-card[data-device='desktop'] .wsp-device-sensor {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #0a0a0c;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  margin-bottom: 8px;
+}
+
+.wsp-device-card[data-device='desktop'] .wsp-frame-wrap {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.wsp-monitor-chin {
+  display: block;
+  width: calc(100% + 24px);
+  height: 22px;
+  margin-top: 8px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, #2c2c32 0%, #1d1d22 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  position: relative;
+}
+
+.wsp-monitor-chin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+  transform: translate(-50%, -50%);
+}
+
+.wsp-desktop-stand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.wsp-desktop-neck {
+  width: 72px;
+  height: 26px;
+  background: linear-gradient(180deg, #1b1b20 0%, #3a3a42 100%);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+
+.wsp-desktop-base {
+  width: min(210px, 44%);
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b4b54 0%, #232328 100%);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Tablet Border & Bezel */
+.wsp-device-card[data-device='tablet'] .wsp-device-bezel {
+  padding: 16px 20px 18px;
+  border-radius: 26px;
+  border: 2.5px solid #3f3f46;
+  background: linear-gradient(145deg, #212125 0%, #111114 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 20px 44px rgba(0, 0, 0, 0.62);
+}
+
+.wsp-device-card[data-device='tablet'] .wsp-device-sensor {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #0c0c10;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  margin-bottom: 9px;
+}
+
+.wsp-device-card[data-device='tablet'] .wsp-frame-wrap {
+  border-radius: 10px;
+}
+
+.wsp-device-card[data-device='tablet'][data-orientation='portrait'] .wsp-device-bezel {
+  max-width: 560px;
+  padding: 20px 16px;
+}
+
+/* Phone Border, Notch & Home Indicator */
+.wsp-device-card[data-device='mobile'] .wsp-device-shell {
+  width: 100%;
+  max-width: 422px;
+}
+
+.wsp-device-card[data-device='mobile'][data-orientation='landscape'] .wsp-device-shell {
+  max-width: 876px;
+}
+
+.wsp-device-card[data-device='mobile'] .wsp-device-bezel {
+  padding: 12px 12px 10px;
+  border-radius: 42px;
+  border: 3px solid #52525b;
+  background: #0e0e11;
+  box-shadow:
+    inset 0 0 0 2px #050507,
+    inset 0 0 0 3px rgba(255, 255, 255, 0.14),
+    0 22px 48px rgba(0, 0, 0, 0.72);
+}
+
+.wsp-device-card[data-device='mobile'] .wsp-device-sensor {
+  width: 76px;
+  height: 18px;
+  border-radius: 999px;
+  background: #020203;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 8px;
+}
+
+.wsp-device-card[data-device='mobile'] .wsp-frame-wrap {
+  border-radius: 28px;
+}
+
+.wsp-device-card[data-device='mobile'][data-orientation='landscape'] .wsp-device-bezel {
+  flex-direction: row;
+  padding: 12px 14px 12px 10px;
+  border-radius: 36px;
+}
+
+.wsp-device-card[data-device='mobile'][data-orientation='landscape'] .wsp-device-sensor {
+  width: 16px;
+  height: 68px;
+  margin-bottom: 0;
+  margin-right: 8px;
+}
+
+.wsp-device-card[data-device='mobile'][data-orientation='landscape'] .wsp-home-indicator {
+  display: none;
+}
+
+.wsp-home-indicator {
+  display: block;
+  width: 34%;
+  max-width: 120px;
+  height: 4px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* 4K Smart TV Ultra-Thin Border & Dual Stand Feet */
+.wsp-device-card[data-device='tv'] .wsp-device-bezel {
+  padding: 7px 7px 14px;
+  border-radius: 6px;
+  border: 2px solid #35353c;
+  background: linear-gradient(180deg, #1b1b20 0%, #0d0d10 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 24px 54px rgba(0, 0, 0, 0.78);
+}
+
+.wsp-device-card[data-device='tv'] .wsp-device-sensor {
+  display: none;
+}
+
+.wsp-device-card[data-device='tv'] .wsp-frame-wrap {
+  border-radius: 2px;
+}
+
+.wsp-tv-led {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 16px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  transform: translateX(-50%);
+}
+
+.wsp-tv-stand {
+  position: relative;
+  width: min(76%, 720px);
+  height: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.wsp-tv-foot {
+  display: block;
+  width: 36px;
+  height: 22px;
+  border-bottom: 4px solid #3f3f46;
+  background: transparent;
+}
+
+.wsp-tv-foot-left {
+  border-left: 5px solid #2e2e34;
+  transform: skewX(-28deg);
+  border-radius: 0 0 0 4px;
+}
+
+.wsp-tv-foot-right {
+  border-right: 5px solid #2e2e34;
+  transform: skewX(28deg);
+  border-radius: 0 0 4px 0;
 }
 
 .wsp-note {
@@ -1961,6 +2215,10 @@ body {
 
   .wsp-stage {
     padding: 12px;
+  }
+
+  .wsp-device-stage {
+    padding: 14px 10px 18px;
   }
 
   .wsp-controls,
