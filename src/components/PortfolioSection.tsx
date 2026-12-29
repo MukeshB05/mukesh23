@@ -1,16 +1,9 @@
 import { useState } from 'react';
 import { PORTFOLIO_PROJECTS } from '../data/siteData';
-import type { ThemeId } from '../types';
-import { ColorChanger } from './ColorChanger';
 import { Footer } from './Footer';
 import { WebsitePreviewer } from './WebsitePreviewer';
 
-interface PortfolioSectionProps {
-  themeId: ThemeId;
-  onSelectTheme: (theme: ThemeId) => void;
-}
-
-export function PortfolioSection({ themeId, onSelectTheme }: PortfolioSectionProps) {
+export function PortfolioSection() {
   const [previewRequest, setPreviewRequest] = useState<{ url: string; id: number }>({
     url: '',
     id: 0
@@ -22,8 +15,6 @@ export function PortfolioSection({ themeId, onSelectTheme }: PortfolioSectionPro
 
   return (
     <section id="portfolio" aria-label="My Creative Corner">
-      <ColorChanger themeId={themeId} onSelectTheme={onSelectTheme} />
-
       <div className="portfolio-header">
         <span className="color">My</span> Creative Corner
         <span className="header-caption">

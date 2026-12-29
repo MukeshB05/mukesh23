@@ -5,6 +5,7 @@ import { SectionId } from '../types';
 interface NavigationProps {
   activeSection: SectionId;
   menuOpen: boolean;
+  showLogo?: boolean;
   onToggleMenu: (open: boolean) => void;
   onNavigate: (section: SectionId) => void;
 }
@@ -20,6 +21,7 @@ const NAV_ITEMS: Array<{ id: SectionId; label: string; dataText: string }> = [
 export function Navigation({
   activeSection,
   menuOpen,
+  showLogo = true,
   onToggleMenu,
   onNavigate
 }: NavigationProps) {
@@ -50,19 +52,21 @@ export function Navigation({
         aria-hidden={!menuOpen}
       >
         <div className="logo">
-          <button
-            type="button"
-            className="logo-btn"
-            aria-label="Go to Home"
-            onClick={() => handleLinkClick(SectionId.Home)}
-          >
-            <img
-              src={LOGO_GIF_URL}
-              alt="Mukesh B Logo"
-              className="site-logo-gif"
-              decoding="async"
-            />
-          </button>
+          {showLogo && (
+            <button
+              type="button"
+              className="logo-btn"
+              aria-label="Go to Home"
+              onClick={() => handleLinkClick(SectionId.Home)}
+            >
+              <img
+                src={LOGO_GIF_URL}
+                alt="Mukesh B Logo"
+                className="site-logo-gif"
+                decoding="async"
+              />
+            </button>
+          )}
         </div>
 
         <button
@@ -95,19 +99,21 @@ export function Navigation({
       </nav>
 
       <header id="navigation-bar">
-        <button
-          type="button"
-          className="logo-btn"
-          aria-label="Go to Home"
-          onClick={() => handleLinkClick(SectionId.Home)}
-        >
-          <img
-            src={LOGO_GIF_URL}
-            alt="Mukesh B Logo"
-            className="site-logo-gif"
-            decoding="async"
-          />
-        </button>
+        {showLogo && (
+          <button
+            type="button"
+            className="logo-btn"
+            aria-label="Go to Home"
+            onClick={() => handleLinkClick(SectionId.Home)}
+          >
+            <img
+              src={LOGO_GIF_URL}
+              alt="Mukesh B Logo"
+              className="site-logo-gif"
+              decoding="async"
+            />
+          </button>
+        )}
 
         <button
           type="button"

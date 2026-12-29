@@ -60,7 +60,7 @@ body {
   transition: color 0.35s ease;
 }
 
-/* ===== Loader ===== */
+/* ===== Loader / Splash Screen ===== */
 #loader {
   display: flex;
   align-items: center;
@@ -73,18 +73,218 @@ body {
   height: 100dvh;
   z-index: 100;
   font-family: 'Poppins', sans-serif;
-  background-color: #202020;
+  background: radial-gradient(circle at center, #222222 0%, #101010 72%);
   color: whitesmoke;
-  font-size: clamp(34px, 9vw, 76px);
   text-align: center;
-  padding: 0 20px;
+  padding: 24px;
+  overflow: hidden;
   transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.65s ease;
+}
+
+.splash-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.splash-logo-gif {
+  display: block;
+  width: clamp(260px, 50vw, 580px);
+  max-width: 86vw;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 10px 32px rgba(0, 0, 0, 0.78));
+  opacity: 0;
+}
+
+.splash-phase-logo .splash-logo-gif {
+  animation: splashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Stage 2: Modern cinematic Welcome, Everyone! reveal */
+.splash-stage-welcome {
+  overflow: hidden;
+}
+
+.splash-welcome-glow {
+  position: absolute;
+  width: min(560px, 85vw);
+  height: min(260px, 45vh);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, rgba(16, 16, 16, 0) 70%);
+  filter: blur(28px);
+  pointer-events: none;
+  animation: splashGlowExpand 2.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.splash-welcome-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2vh, 20px);
+  max-width: 92vw;
+}
+
+.splash-welcome-heading {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 6vw, 68px);
+  letter-spacing: 0.03em;
+  line-height: 1.18;
+  color: whitesmoke;
+  text-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
+  margin: 0;
+}
+
+.splash-word {
+  display: inline-block;
+  opacity: 0;
+  transform-origin: center;
+  will-change: transform, opacity, filter;
+}
+
+.splash-word-one {
+  animation: splashWordReveal 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+}
+
+.splash-word-two {
+  animation: splashAccentPop 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
+}
+
+.splash-welcome-line {
+  display: block;
+  width: clamp(90px, 22vw, 220px);
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  animation: splashLineSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.68s both;
+}
+
+.splash-skip-btn {
+  position: absolute;
+  z-index: 2;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(245, 245, 245, 0.75);
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.splash-skip-btn:hover {
+  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@keyframes splashLogoIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes splashWordReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.82);
+    filter: blur(10px);
+    letter-spacing: 0.14em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    letter-spacing: 0.03em;
+  }
+}
+
+@keyframes splashAccentPop {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.76);
+    filter: blur(12px);
+    letter-spacing: 0.16em;
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.07);
+    filter: blur(0);
+    letter-spacing: 0.03em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    letter-spacing: 0.03em;
+  }
+}
+
+@keyframes splashLineSweep {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes splashGlowExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
 }
 
 #loader.loader-exit {
   transform: translateY(-100%);
   opacity: 0;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo-gif,
+  .splash-phase-logo .splash-logo-gif,
+  .splash-word,
+  .splash-welcome-line,
+  .splash-welcome-glow {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
 }
 
 /* ===== Custom cursor ===== */
@@ -1217,6 +1417,16 @@ body {
   position: relative;
   width: 100%;
   overflow: hidden;
+  background: #0a0a0a;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.wsp-frame-wrap {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
   background: #fff;
 }
 

@@ -21,6 +21,7 @@ export function App() {
   const [themeId, setThemeId] = useState<ThemeId>(ThemeId.Red);
   const [menuOpen, setMenuOpen] = useState(false);
   const [breakerKey, setBreakerKey] = useState(0);
+  const [splashDone, setSplashDone] = useState(false);
 
   const switchTimerRef = useRef<number | undefined>(undefined);
   const hideTimerRef = useRef<number | undefined>(undefined);
@@ -80,12 +81,13 @@ export function App() {
   return (
     <div id="all">
       <CursorFollower />
-      <Loader />
+      <Loader onExitStart={() => setSplashDone(true)} />
       {breakerKey > 0 && <div id="breaker" key={breakerKey} aria-hidden="true" />}
 
       <Navigation
         activeSection={activeSection}
         menuOpen={menuOpen}
+        showLogo={splashDone}
         onToggleMenu={setMenuOpen}
         onNavigate={handleNavigate}
       />
@@ -95,9 +97,7 @@ export function App() {
         {activeSection === SectionId.About && (
           <AboutSection themeId={themeId} onSelectTheme={setThemeId} />
         )}
-        {activeSection === SectionId.Portfolio && (
-          <PortfolioSection themeId={themeId} onSelectTheme={setThemeId} />
-        )}
+        {activeSection === SectionId.Portfolio && <PortfolioSection />}
         {activeSection === SectionId.Blog && (
           <BlogSection themeId={themeId} onSelectTheme={setThemeId} />
         )}

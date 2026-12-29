@@ -11,8 +11,8 @@ const MODE_OPTIONS: Array<{ id: PreviewMode; label: string }> = [
   { id: PreviewMode.All, label: 'All Devices' },
   { id: PreviewMode.Desktop, label: 'Desktop' },
   { id: PreviewMode.Tablet, label: 'Tablet' },
-  { id: PreviewMode.Mobile, label: 'Mobile' },
-  { id: PreviewMode.Tv, label: 'Smart TV' }
+  { id: PreviewMode.Mobile, label: 'Phone' },
+  { id: PreviewMode.Tv, label: '4K Smart TV' }
 ];
 
 function normalizePreviewUrl(raw: string): { url?: string; error?: string } {
@@ -74,6 +74,7 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
   }, []);
 
   const scale = Math.min(1, containerWidth / width);
+  const scaledWidth = Math.max(1, Math.round(width * scale));
   const scaledHeight = Math.max(180, Math.round(height * scale));
 
   return (
@@ -90,20 +91,25 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
         className="wsp-viewport"
         style={{ height: `${scaledHeight}px` }}
       >
-        <iframe
-          key={`${id}-${reloadKey}-${url}`}
-          src={url}
-          title={`${name} preview of ${url}`}
-          className="wsp-frame"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          style={{
-            width: `${width}px`,
-            height: `${height}px`,
-            transform: `scale(${scale})`
-          }}
-        />
+        <div
+          className="wsp-frame-wrap"
+          style={{ width: `${scaledWidth}px`, height: `${scaledHeight}px` }}
+        >
+          <iframe
+            key={`${id}-${reloadKey}-${url}`}
+            src={url}
+            title={`${name} preview of ${url}`}
+            className="wsp-frame"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            style={{
+              width: `${width}px`,
+              height: `${height}px`,
+              transform: `scale(${scale})`
+            }}
+          />
+        </div>
       </div>
     </div>
   );
@@ -183,7 +189,7 @@ export function WebsitePreviewer({
           Online Website <span className="color">Preview</span>
         </h2>
         <p>
-          Enter any website URL to test how it looks across Desktop, Tablet, Mobile, and Smart TV
+          Enter any website URL to test how it looks across Desktop, Tablet, Phone, and 4K Smart TV
           screens simultaneously.
         </p>
       </div>
@@ -281,7 +287,7 @@ export function WebsitePreviewer({
             <p className="wsp-empty-title">Ready to preview any website</p>
             <p className="wsp-empty-sub">
               Paste a web address above or click a quick preview button to inspect responsive
-              layouts across Desktop, Tablet, Mobile, and Smart TV.
+              layouts across Desktop, Tablet, Phone, and 4K Smart TV.
             </p>
           </div>
         ) : (

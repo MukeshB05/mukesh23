@@ -204,8 +204,8 @@ export const PREVIEW_PRESETS: PreviewPreset[] = [
 ];
 
 export const PREVIEW_DEVICES: PreviewDeviceSpec[] = [
-  { id: 'desktop', name: 'Desktop', width: 1280, height: 720 },
-  { id: 'tablet', name: 'Tablet', width: 768, height: 1024, rotatable: true },
-  { id: 'mobile', name: 'Mobile', width: 375, height: 812, rotatable: true },
-  { id: 'tv', name: 'Smart TV', width: 1920, height: 1080 }
+  { id: 'desktop', name: 'Desktop', width: 1920, height: 1080 },
+  { id: 'tablet', name: 'Tablet', width: 1180, height: 820, rotatable: true },
+  { id: 'mobile', name: 'Phone', width: 390, height: 844, rotatable: true },
+  { id: 'tv', name: '4K Smart TV', width: 3840, height: 2160 }
 ];
