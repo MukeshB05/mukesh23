@@ -5,11 +5,11 @@ import {
   useState
 } from 'react';
 import {
-  GoogleAuthProvider,
+  browserLocalPersistence,
   onAuthStateChanged,
   sendEmailVerification,
+  setPersistence,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   type User
 } from 'firebase/auth';
@@ -36,6 +36,7 @@ import { BlogPostRenderer } from './BlogPostRenderer';
 
 interface BlogAdminModalProps {
   open: boolean;
+  standalone?: boolean;
   onClose: () => void;
   onPostsChanged: () => void;
 }
@@ -49,7 +50,7 @@ function getFriendlyAuthError(err: unknown): string {
       : '';
 
   if (code === 'auth/operation-not-allowed') {
-    return 'Email/Password sign-in is not enabled yet in Firebase Console (Authentication → Sign-in method → Email/Password). You can use "Sign in with Google" below in the meantime.';
+    return 'Enable Email/Password sign-in in Firebase Console (Authentication → Sign-in method → Email/Password) to sign in.';
   }
   if (
     code === 'auth/invalid-credential' ||
@@ -59,24 +60,26 @@ function getFriendlyAuthError(err: unknown): string {
     return 'Invalid username/email or password. Please check your credentials and try again.';
   }
   if (code === 'auth/invalid-email') {
-    return 'Please enter the full admin email address (e.g. name@gmail.com) as your username.';
+    return 'Please enter the full verified admin email address (mukeshbkonetvm@gmail.com).';
   }
   if (code === 'auth/too-many-requests') {
     return 'Too many sign-in attempts. Please wait a minute and try again.';
   }
-  if (code === 'auth/popup-closed-by-user') {
-    return 'Sign-in popup was closed before completing.';
-  }
   return err instanceof Error ? err.message : 'Unable to sign in right now.';
 }
 
-export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModalProps) {
+export function BlogAdminModal({
+  open,
+  standalone = false,
+  onClose,
+  onPostsChanged
+}: BlogAdminModalProps) {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   // Login form state
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(ADMIN_EMAIL);
   const [password, setPassword] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
@@ -130,13 +133,13 @@ export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModal
   }, [open, loadAdminPosts]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || standalone) return;
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, standalone, onClose]);
 
   if (!open) return null;
 
@@ -160,22 +163,9 @@ export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModal
 
     setAuthBusy(true);
     try {
+      await setPersistence(auth, browserLocalPersistence);
       await signInWithEmailAndPassword(auth, emailCandidate, password);
       setPassword('');
-    } catch (error) {
-      setAuthError(getFriendlyAuthError(error));
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    setAuthError('');
-    setAuthMessage('');
-    setAuthBusy(true);
-    try {
-      const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
     } catch (error) {
       setAuthError(getFriendlyAuthError(error));
     } finally {
@@ -314,12 +304,12 @@ export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModal
 
   return (
     <div
-      className="admin-overlay"
-      role="dialog"
-      aria-modal="true"
+      className={standalone ? 'admin-page' : 'admin-overlay'}
+      role={standalone ? 'main' : 'dialog'}
+      aria-modal={standalone ? undefined : 'true'}
       aria-label="Blog Admin Panel"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!standalone && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="admin-modal">
@@ -338,14 +328,20 @@ export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModal
                 Sign Out
               </button>
             )}
-            <button
-              type="button"
-              className="admin-close-btn"
-              aria-label="Close Admin Panel"
-              onClick={onClose}
-            >
-              &times;
-            </button>
+            {standalone ? (
+              <button type="button" className="admin-btn admin-btn-secondary" onClick={onClose}>
+                &larr; Back to Site
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="admin-close-btn"
+                aria-label="Close Admin Panel"
+                onClick={onClose}
+              >
+                &times;
+              </button>
+            )}
           </div>
         </div>
 
@@ -390,19 +386,10 @@ export function BlogAdminModal({ open, onClose, onPostsChanged }: BlogAdminModal
                 <button type="submit" className="admin-btn admin-btn-primary" disabled={authBusy}>
                   {authBusy ? 'Signing In...' : 'Sign In'}
                 </button>
-
-                <div className="admin-divider">
-                  <span>or</span>
-                </div>
-
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-secondary"
-                  disabled={authBusy}
-                  onClick={() => void handleGoogleLogin()}
-                >
-                  Sign in with Google (Admin)
-                </button>
+                <p className="admin-hint">
+                  Sign in once with your verified admin email and password—your session stays
+                  signed in on this browser until you click Sign Out.
+                </p>
               </form>
             </div>
           ) : !isAdmin ? (

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
+import { BlogAdminModal } from './components/BlogAdminModal';
 import { BlogSection } from './components/BlogSection';
 import { ContactSection } from './components/ContactSection';
 import { CursorFollower } from './components/CursorFollower';
@@ -10,19 +11,26 @@ import { PortfolioSection } from './components/PortfolioSection';
 import { THEMES } from './data/siteData';
 import { SectionId, ThemeId } from './types';
 
+function isAdminLocation(): boolean {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const hash = window.location.hash.replace(/^#/, '');
+  return path === '/admin' || hash === 'admin';
+}
+
 function getInitialSection(): SectionId {
   const hash = window.location.hash.replace(/^#/, '');
-  if (hash === 'admin') return SectionId.Blog;
   const valid = Object.values(SectionId) as string[];
   return valid.includes(hash) ? (hash as SectionId) : SectionId.Home;
 }
 
 export function App() {
   const [activeSection, setActiveSection] = useState<SectionId>(getInitialSection);
+  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminLocation);
   const [themeId, setThemeId] = useState<ThemeId>(ThemeId.Red);
   const [menuOpen, setMenuOpen] = useState(false);
   const [breakerKey, setBreakerKey] = useState(0);
   const [splashDone, setSplashDone] = useState(false);
+  const [blogRefreshKey, setBlogRefreshKey] = useState(0);
 
   const switchTimerRef = useRef<number | undefined>(undefined);
   const hideTimerRef = useRef<number | undefined>(undefined);
@@ -37,18 +45,30 @@ export function App() {
   }, [themeId]);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const next = getInitialSection();
-      setActiveSection(next);
+    const handleLocationChange = () => {
+      const admin = isAdminLocation();
+      setIsAdminRoute(admin);
+      if (!admin) {
+        setActiveSection(getInitialSection());
+      }
       window.scrollTo({ top: 0 });
     };
 
-    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', handleLocationChange);
+    window.addEventListener('popstate', handleLocationChange);
     return () => {
-      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('hashchange', handleLocationChange);
+      window.removeEventListener('popstate', handleLocationChange);
       if (switchTimerRef.current !== undefined) window.clearTimeout(switchTimerRef.current);
       if (hideTimerRef.current !== undefined) window.clearTimeout(hideTimerRef.current);
     };
+  }, []);
+
+  const handleExitAdmin = useCallback(() => {
+    setIsAdminRoute(false);
+    setActiveSection(SectionId.Blog);
+    window.history.replaceState(null, '', '/#blog');
+    window.scrollTo({ top: 0 });
   }, []);
 
   const handleNavigate = useCallback(
@@ -79,6 +99,17 @@ export function App() {
     [activeSection]
   );
 
+  if (isAdminRoute) {
+    return (
+      <BlogAdminModal
+        open
+        standalone
+        onClose={handleExitAdmin}
+        onPostsChanged={() => setBlogRefreshKey((prev) => prev + 1)}
+      />
+    );
+  }
+
   return (
     <div id="all">
       <CursorFollower />
@@ -100,7 +131,11 @@ export function App() {
         )}
         {activeSection === SectionId.Portfolio && <PortfolioSection />}
         {activeSection === SectionId.Blog && (
-          <BlogSection themeId={themeId} onSelectTheme={setThemeId} />
+          <BlogSection
+            key={blogRefreshKey}
+            themeId={themeId}
+            onSelectTheme={setThemeId}
+          />
         )}
         {activeSection === SectionId.Contact && (
           <ContactSection themeId={themeId} onSelectTheme={setThemeId} />

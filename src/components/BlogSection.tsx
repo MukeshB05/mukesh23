@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchPublishedBlogPosts } from '../services/blogService';
 import type { BlogPost, ThemeId } from '../types';
 import { sanitizeHexColor, sanitizeMediaUrl } from '../utils/blogValidation';
-import { BlogAdminModal } from './BlogAdminModal';
 import { BlogPostRenderer } from './BlogPostRenderer';
 import { ColorChanger } from './ColorChanger';
 import { Footer } from './Footer';
@@ -16,7 +15,6 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
-  const [adminOpen, setAdminOpen] = useState(() => window.location.hash === '#admin');
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -35,16 +33,6 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
   }, [loadPosts]);
 
   useEffect(() => {
-    const syncHash = () => {
-      if (window.location.hash === '#admin') {
-        setAdminOpen(true);
-      }
-    };
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
-
-  useEffect(() => {
     if (!activePost) return;
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setActivePost(null);
@@ -52,13 +40,6 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [activePost]);
-
-  const closeAdmin = () => {
-    setAdminOpen(false);
-    if (window.location.hash === '#admin') {
-      window.history.replaceState(null, '', '#blog');
-    }
-  };
 
   return (
     <section id="blog" aria-label="Blog">
@@ -69,15 +50,6 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
         <span className="header-caption">
           My Latest <span className="color">Blog Posts.</span>
         </span>
-        <div className="blog-admin-trigger-wrap">
-          <button
-            type="button"
-            className="blog-admin-trigger"
-            onClick={() => setAdminOpen(true)}
-          >
-            Admin Panel
-          </button>
-        </div>
       </div>
 
       <div className="blog-content">
@@ -88,7 +60,7 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
         ) : posts.length === 0 ? (
           <div className="blog-empty-state">
             <h3>No blog posts yet</h3>
-            <p>Check back soon for new posts, or sign in via the Admin Panel to publish one.</p>
+            <p>Check back soon for new posts.</p>
           </div>
         ) : (
           posts.map((post) => {
@@ -177,12 +149,6 @@ export function BlogSection({ themeId, onSelectTheme }: BlogSectionProps) {
           </div>
         </div>
       )}
-
-      <BlogAdminModal
-        open={adminOpen}
-        onClose={closeAdmin}
-        onPostsChanged={() => void loadPosts()}
-      />
 
       <Footer />
     </section>
