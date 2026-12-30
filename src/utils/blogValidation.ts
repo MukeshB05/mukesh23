@@ -20,9 +20,11 @@ export const SITE_MEDIA_PATHS: Array<{ label: string; path: string }> = [
   { label: 'Hero Slide 2', path: '/images/slider/slide2.jpg' },
   { label: 'Hero Slide 3', path: '/images/slider/slide3.jpg' },
   { label: 'Profile Photo', path: '/assets/aistudio/mukeshbimage_9ab10caf.jpg' },
-  { label: 'KK Xstream LIVE', path: '/assets/aistudio/1b14d1e7-a4fb-44ac-a965-a85fdd901f26_97adb15a.png' },
-  { label: 'Mukesh Music 4u', path: '/assets/aistudio/63d57eda-2f23-44c2-823b-af3f60a0dc08_b0151e49.png' },
-  { label: 'Dreamly Cube Banner', path: '/Cube/assets/icons/twitter-card.png' },
+  { label: 'Dreamly5', path: '/create/dreamly5image.jpg' },
+  { label: 'Dreamly7', path: '/create/dreamly7image.jpg' },
+  { label: 'Mukesh Music 4u', path: '/create/MukeshMusic4uimage.jpg' },
+  { label: 'Dreamly Cube', path: '/create/dreamlycubeimage.jpg' },
+  { label: 'KK Xstream LIVE', path: '/create/kkxstreamlivetvimage.jpg' },
   { label: 'Logo GIF', path: '/assets/aistudio/Mukesh_ghost_style_1ce595af.gif' }
 ];
 

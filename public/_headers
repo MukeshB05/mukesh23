@@ -19,6 +19,9 @@
 /images/*
   Cache-Control: public, max-age=604800
 
+/create/*
+  Cache-Control: public, max-age=604800
+
 /Cube/*
   Cache-Control: public, max-age=604800
 

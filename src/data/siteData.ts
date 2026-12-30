@@ -128,23 +128,36 @@ export const EXPERIENCE_ITEMS: ExperienceItem[] = [
 
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
-    id: 'kk-xstream-live',
-    title: 'KK Xstream LIVE',
+    id: 'dreamly5',
+    title: 'Dreamly5',
     description:
-      "KK Xstream LIVE - Kanyakumari's live tv website. Live TV channels in Live News Channel, Local Cable TV Channels etc.\n\nWatch unlimited HD Channels & Online Radio. Stream ad free and live TV without subscription.",
-    image: '/assets/aistudio/1b14d1e7-a4fb-44ac-a965-a85fdd901f26_97adb15a.png',
-    imageAlt: 'KK Xstream LIVE',
+      'Dreamly5 Music — Lossless Audio, Synced Lyrics & Live TV. A dark-themed, high-quality music player that offers offline listening, lyrics that scroll in time, a 10-band equalizer, new regional releases, playlists synced through the cloud, and Live TV.',
+    image: '/create/dreamly5image.jpg',
+    imageAlt: 'Dreamly5',
     imageFit: 'contain',
-    ctaLabel: 'Watch LIVE TV',
-    href: 'https://kkxstreamlive.pages.dev',
+    ctaLabel: 'Listen Now',
+    href: 'https://dreamly5.pages.dev',
     external: true,
-    previewUrl: 'https://kkxstreamlive.pages.dev'
+    previewUrl: 'https://dreamly5.pages.dev'
+  },
+  {
+    id: 'dreamly7',
+    title: 'Dreamly7',
+    description:
+      'Dreamly7 - Watch Movies, TV Shows & Series Online. A streaming site for finding and watching new movies, popular TV shows and trending web series, with browsing by genre, network and top-rated titles.',
+    image: '/create/dreamly7image.jpg',
+    imageAlt: 'Dreamly7',
+    imageFit: 'contain',
+    ctaLabel: 'Watch Now',
+    href: 'https://dreamly7.pages.dev',
+    external: true,
+    previewUrl: 'https://dreamly7.pages.dev'
   },
   {
     id: 'mukesh-music-4u',
     title: 'Mukesh Music 4u',
     description: 'MUKESH MUSIC 4U is an online ad free music player.',
-    image: '/assets/aistudio/63d57eda-2f23-44c2-823b-af3f60a0dc08_b0151e49.png',
+    image: '/create/MukeshMusic4uimage.jpg',
     imageAlt: 'Mukesh Music 4u',
     imageFit: 'contain',
     ctaLabel: 'Listen Now',
@@ -157,10 +170,24 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     title: 'Dreamly Cube',
     description:
       "See if you can solve this classic 3D Rubik's Cube puzzle game. Choose 2×2×2 up to 5×5×5 cube sizes, track your best times and averages, customize color themes, and play smoothly on desktop or mobile.",
-    image: '/Cube/assets/icons/twitter-card.png',
+    image: '/create/dreamlycubeimage.jpg',
     imageAlt: 'Dreamly Cube',
+    imageFit: 'contain',
     ctaLabel: 'Play',
     href: '/Cube/index.html'
+  },
+  {
+    id: 'kk-xstream-live',
+    title: 'KK Xstream LIVE',
+    description:
+      "KK Xstream LIVE - Kanyakumari's live tv website. Live TV channels in Live News Channel, Local Cable TV Channels etc.\n\nWatch unlimited HD Channels & Online Radio. Stream ad free and live TV without subscription.",
+    image: '/create/kkxstreamlivetvimage.jpg',
+    imageAlt: 'KK Xstream LIVE',
+    imageFit: 'contain',
+    ctaLabel: 'Watch LIVE TV',
+    href: 'https://kkxstreamlive.pages.dev',
+    external: true,
+    previewUrl: 'https://kkxstreamlive.pages.dev'
   },
   {
     id: 'live-sports',
@@ -187,10 +214,10 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
 export const BLOG_POSTS: BlogPost[] = [];
 
 export const PREVIEW_PRESETS: PreviewPreset[] = [
-  { label: 'KK Xstream LIVE', url: 'https://kkxstreamlive.pages.dev' },
+  { label: 'Dreamly5', url: 'https://dreamly5.pages.dev' },
+  { label: 'Dreamly7', url: 'https://dreamly7.pages.dev' },
   { label: 'Mukesh Music 4u', url: 'https://mukeshmusic4u.pages.dev' },
-  { label: 'Online Website Previewer', url: 'https://onlinewebsitepreviewer.com' },
-  { label: 'Example.com', url: 'https://example.com' }
+  { label: 'KK Xstream LIVE', url: 'https://kkxstreamlive.pages.dev' }
 ];
 
 export const PREVIEW_DEVICES: PreviewDeviceSpec[] = [
