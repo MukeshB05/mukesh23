@@ -200,7 +200,7 @@ function drawScreenImage(
   ctx.save();
   roundedRectPath(ctx, x, y, w, h, radius);
   ctx.clip();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#0a0a0a';
   ctx.fillRect(x, y, w, h);
 
   const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
@@ -219,7 +219,7 @@ function drawScreenImage(
     sy = 0; // Keep top header anchored
   }
 
-  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  ctx.drawImage(img, sx, sy, sw, sh, x - 1, y - 1, w + 2, h + 2);
   ctx.restore();
 }
 

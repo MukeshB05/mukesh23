@@ -64,7 +64,7 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
     if (!node) return;
 
     const updateWidth = () => {
-      const next = node.clientWidth;
+      const next = Math.floor(node.clientWidth);
       if (next > 0) setContainerWidth(next);
     };
 
@@ -81,9 +81,13 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
   }, []);
 
   const isLandscape = width > height;
-  const scale = Math.min(1, containerWidth / width);
-  const scaledWidth = Math.max(1, Math.round(width * scale));
-  const scaledHeight = Math.max(100, Math.round(height * scale));
+  const exactScale = Math.min(1, containerWidth / width);
+  const scaledWidth = Math.max(1, Math.floor(width * exactScale));
+  const scaledHeight = Math.max(100, Math.floor(height * exactScale));
+  const renderScale =
+    exactScale < 1
+      ? Math.min(1, Math.max((scaledWidth + 1) / width, (scaledHeight + 1) / height))
+      : 1;
 
   return (
     <div
@@ -119,7 +123,7 @@ function PreviewDeviceCard({ id, name, width, height, url, reloadKey }: PreviewD
                   style={{
                     width: `${width}px`,
                     height: `${height}px`,
-                    transform: `scale(${scale})`
+                    transform: `scale(${renderScale})`
                   }}
                 />
               </div>
