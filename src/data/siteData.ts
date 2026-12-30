@@ -184,17 +184,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   }
 ];
 
-export const BLOG_POSTS: BlogPost[] = [
-  {
-    id: 'think',
-    title: 'Think 🤔',
-    date: '8 May, 20',
-    excerpt: 'Always remember that you are absolutely unique. Just like everyone else.',
-    image:
-      'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ0VFeEbvQmxAeyeoqjBoOXqaqu9C9RrbQWuQ&usqp=CAU',
-    imageAlt: 'Think blog post'
-  }
-];
+export const BLOG_POSTS: BlogPost[] = [];
 
 export const PREVIEW_PRESETS: PreviewPreset[] = [
   { label: 'KK Xstream LIVE', url: 'https://kkxstreamlive.pages.dev' },

@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "A customizable blog post authored by the site admin with structured content blocks and color styles.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Display title of the blog post.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Human-readable publish date displayed on the card and reader.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Short summary shown on the blog listing card.",
+          "maxLength": 400
+        },
+        "coverImage": {
+          "type": "string",
+          "description": "Validated https/http URL or site-relative file path for the cover image.",
+          "maxLength": 500
+        },
+        "coverAlt": {
+          "type": "string",
+          "description": "Alternative text describing the cover image.",
+          "maxLength": 160
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "Hex accent color used for headings, borders, and badges.",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "maxLength": 7
+        },
+        "backgroundColor": {
+          "type": "string",
+          "description": "Hex background color for the blog card and reader view.",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "maxLength": 7
+        },
+        "textColor": {
+          "type": "string",
+          "description": "Hex text color for the blog card and reader view.",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+          "maxLength": 7
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the post is visible to public visitors."
+        },
+        "blocks": {
+          "type": "array",
+          "description": "Ordered list of structured content blocks (heading, paragraph, image), bounded to 40 items."
+        },
+        "authorId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created the post.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "title",
+        "dateLabel",
+        "excerpt",
+        "coverImage",
+        "coverAlt",
+        "accentColor",
+        "backgroundColor",
+        "textColor",
+        "published",
+        "blocks",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin allowlist marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 20
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Blog posts collection; published posts are publicly readable, writes are admin-only."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted admin UID registry; read-only for own UID, managed exclusively via Firebase Console."
+    }
+  }
+}

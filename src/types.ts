@@ -61,13 +61,32 @@ export interface PortfolioProject {
   previewUrl?: string;
 }
 
+export type BlogBlockType = 'heading' | 'paragraph' | 'image';
+
+export interface BlogBlock {
+  id: string;
+  type: BlogBlockType;
+  text: string;
+  url: string;
+  alt: string;
+  level?: 2 | 3;
+  color?: string;
+  bgColor?: string;
+}
+
 export interface BlogPost {
   id: string;
   title: string;
-  date: string;
+  dateLabel: string;
   excerpt: string;
-  image: string;
-  imageAlt: string;
+  coverImage: string;
+  coverAlt: string;
+  accentColor: string;
+  backgroundColor: string;
+  textColor: string;
+  published: boolean;
+  blocks: BlogBlock[];
+  authorId: string;
 }
 
 export interface PreviewPreset {

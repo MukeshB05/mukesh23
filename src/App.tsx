@@ -12,6 +12,7 @@ import { SectionId, ThemeId } from './types';
 
 function getInitialSection(): SectionId {
   const hash = window.location.hash.replace(/^#/, '');
+  if (hash === 'admin') return SectionId.Blog;
   const valid = Object.values(SectionId) as string[];
   return valid.includes(hash) ? (hash as SectionId) : SectionId.Home;
 }

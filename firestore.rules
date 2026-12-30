@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email == 'mukeshbkonetvm@gmail.com'
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() <= 7 && val.matches('^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$');
+    }
+
+    function isSafeMediaUrl(val) {
+      return val is string &&
+        val.size() <= 500 &&
+        (
+          val == '' ||
+          val.matches('^https?://[^\\s]+$') ||
+          val.matches('^/[^/\\s].*$')
+        );
+    }
+
+    function isValidBlogPost(data) {
+      return data.keys().hasAll([
+          'title', 'dateLabel', 'excerpt', 'coverImage', 'coverAlt',
+          'accentColor', 'backgroundColor', 'textColor', 'published',
+          'blocks', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'dateLabel', 'excerpt', 'coverImage', 'coverAlt',
+          'accentColor', 'backgroundColor', 'textColor', 'published',
+          'blocks', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+        data.excerpt is string && data.excerpt.size() <= 400 &&
+        isSafeMediaUrl(data.coverImage) &&
+        data.coverAlt is string && data.coverAlt.size() <= 160 &&
+        isHexColor(data.accentColor) &&
+        isHexColor(data.backgroundColor) &&
+        isHexColor(data.textColor) &&
+        data.published is bool &&
+        data.blocks is list &&
+        data.blocks.size() <= 40 &&
+        (data.blocks.size() == 0 || data.blocks[0] is map) &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    match /blogPosts/{postId} {
+      allow get: if isValidId(postId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(postId) &&
+        isValidBlogPost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(postId) &&
+        isValidBlogPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'dateLabel', 'excerpt', 'coverImage', 'coverAlt',
+          'accentColor', 'backgroundColor', 'textColor', 'published',
+          'blocks', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(postId) && isAdmin();
+    }
+  }
+}
