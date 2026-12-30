@@ -88,12 +88,68 @@ function loadCorsImage(src: string, timeoutMs = CAPTURE_TIMEOUT_MS): Promise<HTM
   });
 }
 
-function buildThumIoUrl(targetUrl: string, width: number, height: number): string {
+function stripRootTrailingSlash(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.pathname === '/' && !parsed.search && !parsed.hash) {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+function buildThumIoUrlVariants(targetUrl: string, width: number, height: number): string[] {
   const safeTarget = new URL(targetUrl);
   if (safeTarget.protocol !== 'https:' && safeTarget.protocol !== 'http:') {
     throw new Error('Only http:// and https:// URLs can be captured.');
   }
-  return `https://image.thum.io/get/viewportWidth/${width}/width/${width}/crop/${height}/noanimate/wait/2/${safeTarget.toString()}`;
+
+  const withSlash = safeTarget.toString();
+  const withoutSlash = stripRootTrailingSlash(withSlash);
+  const basePrefix = `https://image.thum.io/get/viewportWidth/${width}/width/${width}/crop/${height}/noanimate`;
+
+  const variants: string[] = [
+    `${basePrefix}/wait/3/${withoutSlash}`
+  ];
+
+  if (withSlash !== withoutSlash) {
+    variants.push(`${basePrefix}/wait/4/${withSlash}`);
+  }
+
+  variants.push(`${basePrefix}/wait/5/maxAge/0/${withoutSlash}`);
+  return variants;
+}
+
+function isBlankWhiteImage(img: HTMLImageElement): boolean {
+  try {
+    const sampleSize = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = sampleSize;
+    canvas.height = sampleSize;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return false;
+
+    ctx.drawImage(img, 0, 0, sampleSize, sampleSize);
+    const { data } = ctx.getImageData(0, 0, sampleSize, sampleSize);
+    const totalPixels = sampleSize * sampleSize;
+    let whiteCount = 0;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+      if (a < 16 || (r >= 248 && g >= 248 && b >= 248)) {
+        whiteCount++;
+      }
+    }
+
+    return whiteCount / totalPixels >= 0.992;
+  } catch {
+    return false;
+  }
 }
 
 async function fetchMicrolinkFallback(
@@ -102,8 +158,9 @@ async function fetchMicrolinkFallback(
   height: number,
   isMobile: boolean
 ): Promise<HTMLImageElement> {
+  const cleanUrl = stripRootTrailingSlash(targetUrl);
   const params = new URLSearchParams({
-    url: targetUrl,
+    url: cleanUrl,
     screenshot: 'true',
     meta: 'false',
     'viewport.width': String(width),
@@ -133,13 +190,44 @@ async function fetchDeviceScreenshot(
   height: number,
   isMobile: boolean
 ): Promise<HTMLImageElement> {
-  try {
-    const primaryUrl = buildThumIoUrl(targetUrl, width, height);
-    return await loadCorsImage(primaryUrl);
-  } catch {
-    // Fallback to Microlink only if the primary provider fails for this slot
-    return fetchMicrolinkFallback(targetUrl, width, height, isMobile);
+  const variants = buildThumIoUrlVariants(targetUrl, width, height);
+  let lastValidImage: HTMLImageElement | null = null;
+
+  for (const variantUrl of variants) {
+    try {
+      const img = await loadCorsImage(variantUrl);
+      if (!isBlankWhiteImage(img)) {
+        return img;
+      }
+      lastValidImage = img;
+    } catch {
+      // Try next variant or fallback provider
+    }
   }
+
+  try {
+    const fallbackImg = await fetchMicrolinkFallback(targetUrl, width, height, isMobile);
+    if (!isBlankWhiteImage(fallbackImg)) {
+      return fallbackImg;
+    }
+    lastValidImage = lastValidImage ?? fallbackImg;
+  } catch {
+    // If Microlink fails and we still have a loaded image (e.g. intentionally white page), use it
+  }
+
+  if (lastValidImage) {
+    return lastValidImage;
+  }
+
+  throw new Error('Unable to capture a screenshot for this website right now.');
+}
+
+export function clearCachedScreenshotsForUrl(
+  cache: Map<string, CapturedScreenshots>,
+  url: string
+): void {
+  cache.delete(`${url}|L`);
+  cache.delete(`${url}|P`);
 }
 
 export async function captureAllDeviceScreenshots(
@@ -662,33 +750,132 @@ export async function exportAllDevicesImage(
   return filename;
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function drawVideoOverlay(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  accent: string,
+  progress: number,
+  activeScene: number,
+  sceneCount: number,
+  elapsedSec: number,
+  totalSec: number
+): void {
+  const barH = 4;
+  const trackY = h - 18;
+  const padX = 28;
+  const trackW = w - padX * 2;
+
+  // Soft bottom vignette for readable video chrome
+  const grad = ctx.createLinearGradient(0, h - 42, 0, h);
+  grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0.72)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, h - 42, w, 42);
+
+  // Timeline track
+  roundedRectPath(ctx, padX, trackY, trackW, barH, 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.fill();
+
+  // Timeline active fill
+  const fillW = Math.max(barH, Math.round(trackW * Math.min(1, Math.max(0, progress))));
+  roundedRectPath(ctx, padX, trackY, fillW, barH, 2);
+  ctx.fillStyle = accent;
+  ctx.fill();
+
+  // Scene indicator dots (left of timeline)
+  const dotRadius = 2.8;
+  const dotGap = 10;
+  for (let i = 0; i < sceneCount; i++) {
+    const cx = padX + dotRadius + i * dotGap;
+    const cy = trackY - 8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, i === activeScene ? 3.5 : 2.3, 0, Math.PI * 2);
+    ctx.fillStyle = i === activeScene ? accent : 'rgba(255, 255, 255, 0.35)';
+    ctx.fill();
+  }
+
+  // Elapsed / total time readout (video player style)
+  ctx.save();
+  ctx.font = `500 10px ${FONT_STACK}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillStyle = 'rgba(245, 245, 245, 0.78)';
+  ctx.fillText(
+    `${Math.min(elapsedSec, totalSec).toFixed(1)}s / ${totalSec.toFixed(1)}s`,
+    w - padX,
+    trackY - 3
+  );
+  ctx.restore();
+}
+
+function drawSceneWithMotion(
+  ctx: CanvasRenderingContext2D,
+  source: HTMLCanvasElement,
+  w: number,
+  h: number,
+  zoom: number,
+  offsetX: number,
+  offsetY: number,
+  sheenProgress: number,
+  alpha = 1
+): void {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // Slightly fit inside upper frame area so device captions clear the bottom video timeline
+  const safeScale = zoom * 0.94;
+  const drawW = w * safeScale;
+  const drawH = h * safeScale;
+  const drawX = (w - drawW) / 2 + offsetX;
+  const drawY = (h - 26 - drawH) / 2 + offsetY;
+  ctx.drawImage(source, drawX, drawY, drawW, drawH);
+
+  // Subtle ambient diagonal light sheen sweep across the scene
+  if (sheenProgress >= 0 && sheenProgress <= 1) {
+    const sheenX = -w * 0.35 + sheenProgress * (w * 1.7);
+    const sheen = ctx.createLinearGradient(sheenX - 90, 0, sheenX + 90, h * 0.45);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.055)');
+    sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  ctx.restore();
+}
+
 export async function exportAllDevicesGif(
   url: string,
   shots: CapturedScreenshots,
   accentColor: string,
+  secondsPerScreen = 2,
   onProgress?: (msg: string) => void
 ): Promise<string> {
-  onProgress?.('Building animated All Devices GIF...');
+  const safeSeconds = Math.min(5, Math.max(1, Math.round(secondsPerScreen)));
+  onProgress?.(`Building video-style GIF (${safeSeconds}s / screen)...`);
 
-  const width = 960;
-  const height = 540;
+  const width = 800;
+  const height = 450;
 
-  const slideCanvases: HTMLCanvasElement[] = [];
-  const createSlide = (
-    draw: (canvas: HTMLCanvasElement) => void
-  ): HTMLCanvasElement => {
+  const scenes: Array<{ label: string; canvas: HTMLCanvasElement }> = [];
+  const createSlide = (label: string, draw: (canvas: HTMLCanvasElement) => void) => {
     const c = document.createElement('canvas');
     c.width = width;
     c.height = height;
     draw(c);
-    return c;
+    scenes.push({ label, canvas: c });
   };
 
-  slideCanvases.push(createSlide((c) => renderAllDevicesComposite(c, url, shots, accentColor)));
-  slideCanvases.push(createSlide((c) => renderFocusSlide(c, url, accentColor, 'desktop', shots)));
-  slideCanvases.push(createSlide((c) => renderFocusSlide(c, url, accentColor, 'tablet', shots)));
-  slideCanvases.push(createSlide((c) => renderFocusSlide(c, url, accentColor, 'mobile', shots)));
-  slideCanvases.push(createSlide((c) => renderFocusSlide(c, url, accentColor, 'tv', shots)));
+  createSlide('All Devices', (c) => renderAllDevicesComposite(c, url, shots, accentColor));
+  createSlide('Desktop', (c) => renderFocusSlide(c, url, accentColor, 'desktop', shots));
+  createSlide('Tablet', (c) => renderFocusSlide(c, url, accentColor, 'tablet', shots));
+  createSlide('Phone', (c) => renderFocusSlide(c, url, accentColor, 'mobile', shots));
+  createSlide('4K Smart TV', (c) => renderFocusSlide(c, url, accentColor, 'tv', shots));
 
   const blendCanvas = document.createElement('canvas');
   blendCanvas.width = width;
@@ -700,40 +887,124 @@ export async function exportAllDevicesGif(
 
   const gif = GIFEncoder();
 
-  const pushFrame = (delayMs: number, repeat?: number) => {
+  const holdMs = safeSeconds * 1000;
+  const holdFrames = Math.min(12, Math.max(6, safeSeconds * 3));
+  const baseDelay = Math.floor(holdMs / holdFrames / 10) * 10;
+  const remainderMs = holdMs - baseDelay * holdFrames;
+
+  const transitionFrames = 5;
+  const transitionDelay = 50; // 250ms smooth slide-crossfade transition
+  const sceneTotalMs = holdMs + transitionFrames * transitionDelay;
+  const totalDurationMs = sceneTotalMs * scenes.length;
+  const totalSec = totalDurationMs / 1000;
+
+  let elapsedMs = 0;
+  let isFirstFrame = true;
+
+  const pushFrame = (delayMs: number) => {
     const imageData = blendCtx.getImageData(0, 0, width, height);
-    const palette = quantize(imageData.data, 128);
+    const palette = quantize(imageData.data, 128, { format: 'rgb444' });
     const indexed = applyPalette(imageData.data, palette);
     gif.writeFrame(indexed, width, height, {
       palette,
       delay: delayMs,
-      repeat
+      repeat: isFirstFrame ? 0 : undefined
     });
+    isFirstFrame = false;
   };
 
-  const holdDurations = [1900, 1400, 1400, 1400, 1400];
-  const fadeSteps = 3;
+  for (let i = 0; i < scenes.length; i++) {
+    const current = scenes[i];
+    const next = scenes[(i + 1) % scenes.length];
 
-  for (let i = 0; i < slideCanvases.length; i++) {
-    const current = slideCanvases[i];
-    const next = slideCanvases[(i + 1) % slideCanvases.length];
+    onProgress?.(
+      `Rendering video GIF (${i + 1}/${scenes.length}: ${current.label})...`
+    );
 
-    blendCtx.globalAlpha = 1;
-    blendCtx.clearRect(0, 0, width, height);
-    blendCtx.drawImage(current, 0, 0);
-    pushFrame(holdDurations[i] ?? 1400, i === 0 ? 0 : undefined);
+    // Animated hold frames (gentle Ken Burns zoom + vertical drift + sheen sweep)
+    for (let f = 0; f < holdFrames; f++) {
+      const t = holdFrames > 1 ? f / (holdFrames - 1) : 1;
+      const eased = easeInOutCubic(t);
+      const zoom = 1.0 + eased * 0.042;
+      const offsetY = Math.sin(t * Math.PI) * -4;
 
-    for (let step = 1; step <= fadeSteps; step++) {
-      const alpha = step / (fadeSteps + 1);
-      blendCtx.globalAlpha = 1;
-      blendCtx.drawImage(current, 0, 0);
-      blendCtx.globalAlpha = alpha;
-      blendCtx.drawImage(next, 0, 0);
-      blendCtx.globalAlpha = 1;
-      pushFrame(90);
+      blendCtx.fillStyle = '#09090b';
+      blendCtx.fillRect(0, 0, width, height);
+      drawSceneWithMotion(blendCtx, current.canvas, width, height, zoom, 0, offsetY, t, 1);
+
+      const frameDelay = f === holdFrames - 1 ? baseDelay + remainderMs : baseDelay;
+      const progress = (elapsedMs + frameDelay * 0.5) / totalDurationMs;
+      drawVideoOverlay(
+        blendCtx,
+        width,
+        height,
+        accentColor,
+        progress,
+        i,
+        scenes.length,
+        elapsedMs / 1000,
+        totalSec
+      );
+
+      pushFrame(frameDelay);
+      elapsedMs += frameDelay;
+
+      if (f % 3 === 2) {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+      }
     }
 
-    // Yield briefly to keep UI responsive
+    // Smooth video slide + crossfade transition into next scene
+    for (let step = 1; step <= transitionFrames; step++) {
+      const rawT = step / (transitionFrames + 1);
+      const eased = easeInOutCubic(rawT);
+
+      blendCtx.fillStyle = '#09090b';
+      blendCtx.fillRect(0, 0, width, height);
+
+      // Outgoing scene glides slightly left and scales down
+      drawSceneWithMotion(
+        blendCtx,
+        current.canvas,
+        width,
+        height,
+        1.042 - eased * 0.025,
+        -eased * 44,
+        0,
+        -1,
+        1 - eased
+      );
+
+      // Incoming scene glides in smoothly from the right
+      drawSceneWithMotion(
+        blendCtx,
+        next.canvas,
+        width,
+        height,
+        1.03 - eased * 0.03,
+        (1 - eased) * 44,
+        0,
+        -1,
+        eased
+      );
+
+      const progress = (elapsedMs + transitionDelay * 0.5) / totalDurationMs;
+      drawVideoOverlay(
+        blendCtx,
+        width,
+        height,
+        accentColor,
+        progress,
+        rawT > 0.5 ? (i + 1) % scenes.length : i,
+        scenes.length,
+        elapsedMs / 1000,
+        totalSec
+      );
+
+      pushFrame(transitionDelay);
+      elapsedMs += transitionDelay;
+    }
+
     await new Promise((resolve) => window.setTimeout(resolve, 0));
   }
 
@@ -743,7 +1014,7 @@ export async function exportAllDevicesGif(
     type: 'image/gif'
   });
 
-  const filename = buildSafeFilename(url, 'all-devices', 'gif');
+  const filename = buildSafeFilename(url, `all-devices-${safeSeconds}s`, 'gif');
   downloadBlob(blob, filename);
   return filename;
 }

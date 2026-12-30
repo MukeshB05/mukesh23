@@ -4,10 +4,13 @@ import { type DeviceKind, PreviewMode } from '../types';
 import {
   type CapturedScreenshots,
   captureAllDeviceScreenshots,
+  clearCachedScreenshotsForUrl,
   type ExportFormat,
   exportAllDevicesGif,
   exportAllDevicesImage
 } from '../utils/previewExport';
+
+const GIF_DURATION_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 interface WebsitePreviewerProps {
   externalUrl?: string;
@@ -165,6 +168,7 @@ export function WebsitePreviewer({
   const [mode, setMode] = useState<PreviewMode>(PreviewMode.All);
   const [landscape, setLandscape] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [gifSeconds, setGifSeconds] = useState<number>(2);
   const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
   const screenshotCacheRef = useRef<Map<string, CapturedScreenshots>>(new Map());
 
@@ -217,6 +221,7 @@ export function WebsitePreviewer({
       setStatusMessage('Enter a website URL first before reloading.');
       return;
     }
+    clearCachedScreenshotsForUrl(screenshotCacheRef.current, loadedUrl);
     setReloadKey((prev) => prev + 1);
     setStatusKind('ok');
     setStatusMessage(`Reloaded ${loadedUrl}`);
@@ -242,8 +247,12 @@ export function WebsitePreviewer({
 
       let filename: string;
       if (format === 'gif') {
-        filename = await exportAllDevicesGif(loadedUrl, shots, accentColor, (msg) =>
-          setStatusMessage(msg)
+        filename = await exportAllDevicesGif(
+          loadedUrl,
+          shots,
+          accentColor,
+          gifSeconds,
+          (msg) => setStatusMessage(msg)
         );
       } else {
         setStatusMessage(`Generating ${format.toUpperCase()} showcase image...`);
@@ -377,14 +386,29 @@ export function WebsitePreviewer({
             >
               {exportingFormat === 'jpg' ? 'Preparing JPG...' : 'JPG'}
             </button>
-            <button
-              type="button"
-              className="wsp-export-btn"
-              disabled={exportingFormat !== null}
-              onClick={() => void handleExport('gif')}
-            >
-              {exportingFormat === 'gif' ? 'Creating GIF...' : 'GIF'}
-            </button>
+            <div className="wsp-gif-group">
+              <select
+                aria-label="GIF screen time in seconds"
+                className="wsp-gif-select"
+                value={gifSeconds}
+                disabled={exportingFormat !== null}
+                onChange={(event) => setGifSeconds(Number(event.target.value))}
+              >
+                {GIF_DURATION_OPTIONS.map((sec) => (
+                  <option key={sec} value={sec}>
+                    {sec}s / screen
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="wsp-export-btn"
+                disabled={exportingFormat !== null}
+                onClick={() => void handleExport('gif')}
+              >
+                {exportingFormat === 'gif' ? 'Creating GIF...' : 'GIF'}
+              </button>
+            </div>
           </div>
         </div>
       )}
