@@ -418,7 +418,7 @@ export function WebsitePreviewer({
       <p className="wsp-note">
         Note: Some external websites block embedded framing via security headers—if a frame stays
         blank, use &ldquo;Open in New Tab&rdquo;. PNG, JPG, and animated GIF downloads capture live
-        device screenshots and may take a few seconds on first export.
+        device screenshots for each screen size in parallel.
       </p>
     </div>
   );

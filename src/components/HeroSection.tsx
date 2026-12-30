@@ -9,7 +9,7 @@ import {
 import { ParticlesCanvas } from './ParticlesCanvas';
 
 function useTypewriter(words: string[]): string {
-  const [text, setText] = useState(words[0]?.trimStart() ?? '');
+  const [text, setText] = useState(words[0] ?? '');
 
   useEffect(() => {
     if (words.length === 0) return;

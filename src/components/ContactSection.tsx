@@ -139,6 +139,7 @@ export function ContactSection({ themeId, onSelectTheme }: ContactSectionProps) 
                 id="name"
                 type="text"
                 placeholder="Name"
+                aria-label="Your name"
                 className="input-name"
                 required
                 value={name}
@@ -148,6 +149,7 @@ export function ContactSection({ themeId, onSelectTheme }: ContactSectionProps) 
                 id="email"
                 type="email"
                 placeholder="Email"
+                aria-label="Your email address"
                 className="input-name"
                 required
                 value={email}
@@ -159,6 +161,7 @@ export function ContactSection({ themeId, onSelectTheme }: ContactSectionProps) 
               type="text"
               id="subject"
               placeholder="Subject"
+              aria-label="Subject"
               className="input-subject"
               required
               value={subject}
@@ -169,6 +172,7 @@ export function ContactSection({ themeId, onSelectTheme }: ContactSectionProps) 
               id="body"
               className="input-textarea"
               placeholder="Message"
+              aria-label="Your message"
               required
               value={message}
               onChange={(event) => setMessage(event.target.value)}

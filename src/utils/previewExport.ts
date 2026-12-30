@@ -43,7 +43,9 @@ function downloadBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
 }
 
-function loadCorsImage(src: string): Promise<HTMLImageElement> {
+const CAPTURE_TIMEOUT_MS = 25000;
+
+function loadCorsImage(src: string, timeoutMs = CAPTURE_TIMEOUT_MS): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     let parsed: URL;
     try {
@@ -60,13 +62,41 @@ function loadCorsImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not load captured screenshot image.'));
+
+    const timerId = window.setTimeout(() => {
+      img.onload = null;
+      img.onerror = null;
+      img.src = '';
+      reject(new Error('Screenshot capture timed out.'));
+    }, timeoutMs);
+
+    img.onload = () => {
+      window.clearTimeout(timerId);
+      if (img.naturalWidth === 0 || img.naturalHeight === 0) {
+        reject(new Error('Empty screenshot image returned.'));
+        return;
+      }
+      resolve(img);
+    };
+
+    img.onerror = () => {
+      window.clearTimeout(timerId);
+      reject(new Error('Could not load captured screenshot image.'));
+    };
+
     img.src = parsed.toString();
   });
 }
 
-async function fetchMicrolinkScreenshot(
+function buildThumIoUrl(targetUrl: string, width: number, height: number): string {
+  const safeTarget = new URL(targetUrl);
+  if (safeTarget.protocol !== 'https:' && safeTarget.protocol !== 'http:') {
+    throw new Error('Only http:// and https:// URLs can be captured.');
+  }
+  return `https://image.thum.io/get/viewportWidth/${width}/width/${width}/crop/${height}/noanimate/wait/2/${safeTarget.toString()}`;
+}
+
+async function fetchMicrolinkFallback(
   targetUrl: string,
   width: number,
   height: number,
@@ -85,11 +115,6 @@ async function fetchMicrolinkScreenshot(
 
   const endpoint = `https://api.microlink.io/?${params.toString()}`;
   const response = await fetch(endpoint, { method: 'GET' });
-
-  if (response.status === 429) {
-    throw new Error('Screenshot rate limit reached — please wait a minute and try again.');
-  }
-
   const payload = (await response.json().catch(() => null)) as MicrolinkResponse | null;
   const screenshotUrl = payload?.data?.screenshot?.url;
 
@@ -100,6 +125,21 @@ async function fetchMicrolinkScreenshot(
   }
 
   return loadCorsImage(screenshotUrl);
+}
+
+async function fetchDeviceScreenshot(
+  targetUrl: string,
+  width: number,
+  height: number,
+  isMobile: boolean
+): Promise<HTMLImageElement> {
+  try {
+    const primaryUrl = buildThumIoUrl(targetUrl, width, height);
+    return await loadCorsImage(primaryUrl);
+  } catch {
+    // Fallback to Microlink only if the primary provider fails for this slot
+    return fetchMicrolinkFallback(targetUrl, width, height, isMobile);
+  }
 }
 
 export async function captureAllDeviceScreenshots(
@@ -117,16 +157,13 @@ export async function captureAllDeviceScreenshots(
   const phoneW = landscape ? 844 : 390;
   const phoneH = landscape ? 390 : 844;
 
-  // Reuse one 16:9 (1920x1080 -> 3840x2160) capture for both Desktop & 4K Smart TV
-  // to stay comfortably under free API rate limits (3 calls total instead of 4).
-  onProgress?.('Capturing Desktop & 4K Smart TV screenshot (1/3)...');
-  const desktop = await fetchMicrolinkScreenshot(url, 1920, 1080, false);
+  onProgress?.('Capturing live screenshots for Desktop, Tablet, Phone & 4K Smart TV...');
 
-  onProgress?.(`Capturing Tablet (${tabletW}×${tabletH}) screenshot (2/3)...`);
-  const tablet = await fetchMicrolinkScreenshot(url, tabletW, tabletH, false);
-
-  onProgress?.(`Capturing Phone (${phoneW}×${phoneH}) screenshot (3/3)...`);
-  const mobile = await fetchMicrolinkScreenshot(url, phoneW, phoneH, true);
+  const [desktop, tablet, mobile] = await Promise.all([
+    fetchDeviceScreenshot(url, 1920, 1080, false),
+    fetchDeviceScreenshot(url, tabletW, tabletH, false),
+    fetchDeviceScreenshot(url, phoneW, phoneH, true)
+  ]);
 
   const result: CapturedScreenshots = { desktop, tablet, mobile, landscape };
   cache.set(cacheKey, result);
@@ -473,40 +510,42 @@ export function renderAllDevicesComposite(
 
   drawBackdrop(ctx, w, h, accentColor, url, 'All Devices Preview');
 
-  const capSize = Math.round(h * 0.02);
+  const capSize = Math.max(11, Math.round(h * 0.02));
 
   // Top Row: 4K Smart TV (left) & Desktop Monitor (right)
-  const tvW = Math.round(w * 0.44);
-  const tvH = Math.round(tvW * (9 / 16) + 8);
-  const tvX = Math.round(w * 0.045);
-  const tvY = Math.round(h * 0.135);
+  const tvW = Math.round(w * 0.39);
+  const tvH = Math.round(tvW * (9 / 16) + Math.max(6, Math.round(h * 0.008)));
+  const tvX = Math.round(w * 0.075);
+  const tvY = Math.round(h * 0.118);
   drawTvDevice(ctx, shots.desktop, tvX, tvY, tvW, tvH, accentColor);
   drawCaption(ctx, '4K Smart TV  •  3840 × 2160', tvX + tvW / 2, tvY + tvH + h * 0.032, capSize);
 
-  const deskW = Math.round(w * 0.42);
-  const deskH = Math.round(deskW * (9 / 16) + 18);
-  const deskX = Math.round(w * 0.535);
-  const deskY = Math.round(h * 0.13);
+  const deskW = Math.round(w * 0.37);
+  const deskH = Math.round(deskW * (9 / 16) + Math.max(10, Math.round(h * 0.016)));
+  const deskX = Math.round(w * 0.555);
+  const deskY = Math.round(h * 0.116);
   drawDesktopDevice(ctx, shots.desktop, deskX, deskY, deskW, deskH);
   drawCaption(
     ctx,
     'Desktop  •  1920 × 1080',
     deskX + deskW / 2,
-    deskY + deskH + h * 0.045,
+    deskY + deskH + h * 0.044,
     capSize
   );
 
-  // Bottom Row: Tablet (left) & Phone (right)
+  // Bottom Row: Tablet (left) & Phone (right) with generous clearance below top captions
   const tabletIsPortrait = shots.landscape;
-  const tabletW = tabletIsPortrait ? Math.round(w * 0.2) : Math.round(w * 0.34);
-  const tabletH = tabletIsPortrait
-    ? Math.round(tabletW * (1180 / 820))
-    : Math.round(tabletW * (820 / 1180));
-  const tabletMaxH = Math.round(h * 0.34);
-  const finalTabletH = Math.min(tabletH, tabletMaxH);
-  const finalTabletW = Math.round(finalTabletH * (tabletW / tabletH));
-  const tabletX = Math.round(w * 0.17);
-  const tabletY = Math.round(h * 0.61);
+  const tabletRatio = tabletIsPortrait ? 820 / 1180 : 1180 / 820;
+  const tabletMaxH = Math.round(h * 0.312);
+  const tabletMaxW = Math.round(w * 0.36);
+  let finalTabletH = tabletMaxH;
+  let finalTabletW = Math.round(finalTabletH * tabletRatio);
+  if (finalTabletW > tabletMaxW) {
+    finalTabletW = tabletMaxW;
+    finalTabletH = Math.round(finalTabletW / tabletRatio);
+  }
+  const tabletY = Math.round(h * 0.598);
+  const tabletX = Math.round(w * 0.27 - finalTabletW / 2);
   drawTabletDevice(ctx, shots.tablet, tabletX, tabletY, finalTabletW, finalTabletH);
   drawCaption(
     ctx,
@@ -517,17 +556,23 @@ export function renderAllDevicesComposite(
   );
 
   const phoneIsLandscape = shots.landscape;
-  const phoneMaxH = Math.round(h * 0.345);
-  const phoneW = phoneIsLandscape ? Math.round(w * 0.34) : Math.round(phoneMaxH * (390 / 844));
-  const phoneH = phoneIsLandscape ? Math.round(phoneW * (390 / 844)) : phoneMaxH;
-  const phoneX = phoneIsLandscape ? Math.round(w * 0.56) : Math.round(w * 0.665);
-  const phoneY = phoneIsLandscape ? Math.round(h * 0.64) : Math.round(h * 0.605);
-  drawPhoneDevice(ctx, shots.mobile, phoneX, phoneY, phoneW, phoneH, phoneIsLandscape);
+  const phoneRatio = phoneIsLandscape ? 844 / 390 : 390 / 844;
+  const phoneMaxH = Math.round(h * 0.316);
+  const phoneMaxW = Math.round(w * 0.36);
+  let finalPhoneH = phoneMaxH;
+  let finalPhoneW = Math.round(finalPhoneH * phoneRatio);
+  if (finalPhoneW > phoneMaxW) {
+    finalPhoneW = phoneMaxW;
+    finalPhoneH = Math.round(finalPhoneW / phoneRatio);
+  }
+  const phoneY = Math.round(h * 0.596 + (phoneMaxH - finalPhoneH) / 2);
+  const phoneX = Math.round(w * 0.74 - finalPhoneW / 2);
+  drawPhoneDevice(ctx, shots.mobile, phoneX, phoneY, finalPhoneW, finalPhoneH, phoneIsLandscape);
   drawCaption(
     ctx,
     phoneIsLandscape ? 'Phone  •  844 × 390' : 'Phone  •  390 × 844',
-    phoneX + phoneW / 2,
-    phoneY + phoneH + h * 0.014,
+    phoneX + finalPhoneW / 2,
+    phoneY + finalPhoneH + h * 0.014,
     capSize
   );
 }
