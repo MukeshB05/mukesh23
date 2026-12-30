@@ -1,6 +1,13 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { PREVIEW_DEVICES, PREVIEW_PRESETS } from '../data/siteData';
 import { type DeviceKind, PreviewMode } from '../types';
+import {
+  type CapturedScreenshots,
+  captureAllDeviceScreenshots,
+  type ExportFormat,
+  exportAllDevicesGif,
+  exportAllDevicesImage
+} from '../utils/previewExport';
 
 interface WebsitePreviewerProps {
   externalUrl?: string;
@@ -154,6 +161,8 @@ export function WebsitePreviewer({
   const [mode, setMode] = useState<PreviewMode>(PreviewMode.All);
   const [landscape, setLandscape] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [exportingFormat, setExportingFormat] = useState<ExportFormat | null>(null);
+  const screenshotCacheRef = useRef<Map<string, CapturedScreenshots>>(new Map());
 
   const loadUrl = (raw: string, scrollIntoView = false) => {
     const result = normalizePreviewUrl(raw);
@@ -207,6 +216,46 @@ export function WebsitePreviewer({
     setReloadKey((prev) => prev + 1);
     setStatusKind('ok');
     setStatusMessage(`Reloaded ${loadedUrl}`);
+  };
+
+  const handleExport = async (format: ExportFormat) => {
+    if (!loadedUrl || exportingFormat) return;
+
+    setExportingFormat(format);
+    setStatusKind('idle');
+
+    try {
+      const accentColor =
+        window.getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() ||
+        '#c70039';
+
+      const shots = await captureAllDeviceScreenshots(
+        loadedUrl,
+        landscape,
+        screenshotCacheRef.current,
+        (msg) => setStatusMessage(msg)
+      );
+
+      let filename: string;
+      if (format === 'gif') {
+        filename = await exportAllDevicesGif(loadedUrl, shots, accentColor, (msg) =>
+          setStatusMessage(msg)
+        );
+      } else {
+        setStatusMessage(`Generating ${format.toUpperCase()} showcase image...`);
+        filename = await exportAllDevicesImage(format, loadedUrl, shots, accentColor);
+      }
+
+      setStatusKind('ok');
+      setStatusMessage(`Downloaded ${filename}`);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unable to export preview right now.';
+      setStatusKind('err');
+      setStatusMessage(message);
+    } finally {
+      setExportingFormat(null);
+    }
   };
 
   return (
@@ -304,6 +353,38 @@ export function WebsitePreviewer({
         ))}
       </div>
 
+      {loadedUrl && mode === PreviewMode.All && (
+        <div className="wsp-export-bar" aria-label="Download All Devices preview">
+          <span className="wsp-export-label">Download All Devices:</span>
+          <div className="wsp-export-buttons">
+            <button
+              type="button"
+              className="wsp-export-btn"
+              disabled={exportingFormat !== null}
+              onClick={() => void handleExport('png')}
+            >
+              {exportingFormat === 'png' ? 'Preparing PNG...' : 'PNG'}
+            </button>
+            <button
+              type="button"
+              className="wsp-export-btn"
+              disabled={exportingFormat !== null}
+              onClick={() => void handleExport('jpg')}
+            >
+              {exportingFormat === 'jpg' ? 'Preparing JPG...' : 'JPG'}
+            </button>
+            <button
+              type="button"
+              className="wsp-export-btn"
+              disabled={exportingFormat !== null}
+              onClick={() => void handleExport('gif')}
+            >
+              {exportingFormat === 'gif' ? 'Creating GIF...' : 'GIF'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div
         className={
           mode === PreviewMode.All ? 'wsp-stage mode-all' : `wsp-stage mode-${mode}`
@@ -335,8 +416,9 @@ export function WebsitePreviewer({
       </div>
 
       <p className="wsp-note">
-        Note: Some external websites block embedded framing via security headers. If a frame stays
-        blank, use &ldquo;Open in New Tab&rdquo;.
+        Note: Some external websites block embedded framing via security headers—if a frame stays
+        blank, use &ldquo;Open in New Tab&rdquo;. PNG, JPG, and animated GIF downloads capture live
+        device screenshots and may take a few seconds on first export.
       </p>
     </div>
   );
