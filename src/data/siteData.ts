@@ -153,12 +153,12 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     previewUrl: 'https://mukeshmusic4u.pages.dev'
   },
   {
-    id: 'the-cube',
-    title: 'The Cube',
+    id: 'dreamly-cube',
+    title: 'Dreamly Cube',
     description:
-      "The Mini Rubik's Cube (aka the Pocket Cube) is a simpler version of the original Rubik's Cube. Instead of having 3x3x3 blocks it only has 2x2x2. Solving this puzzle is equivalent to solving only the corners of the Rubik's Cube.",
-    image: 'https://i.ibb.co/vVdQ5bx/Cube.jpg',
-    imageAlt: 'The Cube',
+      "See if you can solve this classic 3D Rubik's Cube puzzle game. Choose 2×2×2 up to 5×5×5 cube sizes, track your best times and averages, customize color themes, and play smoothly on desktop or mobile.",
+    image: '/Cube/assets/icons/twitter-card.png',
+    imageAlt: 'Dreamly Cube',
     ctaLabel: 'Play',
     href: '/Cube/index.html'
   },
