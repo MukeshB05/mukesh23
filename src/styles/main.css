@@ -3189,3 +3189,496 @@ body {
     height: 500px;
   }
 }
+
+/* ===== Super Mario Bros Arcade Game Page ===== */
+.mario-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  background: #0a0a0e;
+  color: #f8fafc;
+  font-family: 'Poppins', system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mario-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #11131a;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.mario-hud-left,
+.mario-hud-center,
+.mario-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mario-stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.mario-stat-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(248, 250, 252, 0.56);
+}
+
+.mario-stat-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.mario-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 36px;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mario-btn:active {
+  transform: translateY(1px);
+}
+
+.mario-btn-primary {
+  background: #e52521;
+  color: #ffffff;
+  border-color: #ff6b6b;
+  padding: 10px 22px;
+  font-size: 14px;
+}
+
+.mario-btn-primary:hover {
+  background: #c91e1a;
+}
+
+.mario-btn-secondary {
+  background: #1f2937;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.2);
+  padding: 10px 18px;
+}
+
+.mario-btn-secondary:hover {
+  background: #374151;
+}
+
+.mario-btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.mario-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.mario-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: radial-gradient(circle at center, #181c28 0%, #090a0e 85%);
+}
+
+.mario-screen-wrap {
+  position: relative;
+  width: min(100%, 1080px, calc((100dvh - 150px) * 1.42857));
+  aspect-ratio: 640 / 448;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  background: #0a0a0a;
+}
+
+.mario-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.mario-boss-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(12, 10, 14, 0.88);
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.mario-boss-label {
+  color: #fca5a5;
+}
+
+.mario-boss-track {
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.mario-boss-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f59e0b);
+  transition: width 0.15s ease;
+}
+
+.mario-boss-count {
+  font-family: ui-monospace, monospace;
+  color: #f8fafc;
+}
+
+.mario-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 10, 16, 0.72);
+}
+
+.mario-panel {
+  width: min(560px, 100%);
+  padding: 24px 22px;
+  border-radius: 12px;
+  background: rgba(16, 19, 28, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.7);
+  text-align: center;
+  max-height: 92%;
+  overflow-y: auto;
+}
+
+.mario-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #facc15;
+  margin-bottom: 6px;
+}
+
+.mario-title {
+  font-size: clamp(26px, 5vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.mario-modal-title {
+  font-size: clamp(22px, 4vw, 30px);
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.mario-subtitle {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(248, 250, 252, 0.78);
+  margin-bottom: 18px;
+}
+
+.mario-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.mario-mode-toggle {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.mario-mode-opt {
+  padding: 7px 14px;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.74);
+  border: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mario-mode-opt.active {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.mario-records {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: #fde68a;
+  margin-bottom: 12px;
+}
+
+.mario-controls-hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(248, 250, 252, 0.56);
+}
+
+.mario-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mario-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mario-summary span {
+  font-size: 11px;
+  color: rgba(248, 250, 252, 0.62);
+}
+
+.mario-summary strong {
+  font-family: ui-monospace, monospace;
+  font-size: 16px;
+  color: #fde047;
+}
+
+.mario-stages-panel {
+  width: min(640px, 100%);
+  text-align: left;
+}
+
+.mario-stages-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mario-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mario-stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mario-stage-card:hover {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.1);
+}
+
+.mario-stage-card.current {
+  border-color: #e52521;
+  background: rgba(229, 37, 33, 0.16);
+}
+
+.mario-stage-card.cleared .mario-stage-meta {
+  color: #4ade80;
+}
+
+.mario-stage-world {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fde047;
+}
+
+.mario-stage-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mario-stage-meta {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: rgba(248, 250, 252, 0.56);
+}
+
+/* Touch Controls Bar (mobile/tablet/coarse pointers) */
+.mario-touch-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+  background: #11131a;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.mario-touch-dpad,
+.mario-touch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mario-touch-btn {
+  min-width: 52px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.mario-touch-btn.pressed {
+  background: rgba(255, 255, 255, 0.28);
+  transform: scale(0.96);
+}
+
+.mario-touch-jump {
+  background: #e52521;
+  border-color: #ff6b6b;
+  font-size: 13px;
+  min-width: 82px;
+}
+
+.mario-touch-jump.pressed {
+  background: #b91c1c;
+}
+
+.mario-touch-fire {
+  background: #d97706;
+  border-color: #fbbf24;
+  font-size: 13px;
+  min-width: 82px;
+}
+
+.mario-touch-fire.pressed {
+  background: #b45309;
+}
+
+@media (max-width: 960px), (pointer: coarse) {
+  .mario-touch-bar {
+    display: flex;
+  }
+
+  .mario-screen-wrap {
+    width: min(100%, calc((100dvh - 220px) * 1.42857));
+  }
+}
+
+@media (max-width: 640px) {
+  .mario-hud {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .mario-hud-left,
+  .mario-hud-center,
+  .mario-hud-right {
+    gap: 8px;
+  }
+
+  .mario-stat-power {
+    display: none;
+  }
+
+  .mario-stat-val {
+    font-size: 12px;
+  }
+
+  .mario-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+
+  .mario-stage {
+    padding: 6px;
+  }
+
+  .mario-panel {
+    padding: 16px 14px;
+  }
+
+  .mario-stage-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mario-controls-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mario-boss-fill,
+  .mario-btn {
+    transition: none;
+  }
+}
+

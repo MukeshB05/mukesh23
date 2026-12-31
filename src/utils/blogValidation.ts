@@ -25,6 +25,7 @@ export const SITE_MEDIA_PATHS: Array<{ label: string; path: string }> = [
   { label: 'Mukesh Music 4u', path: '/create/MukeshMusic4uimage.jpg' },
   { label: 'Dreamly Cube', path: '/create/dreamlycubeimage.jpg' },
   { label: 'KK Xstream LIVE', path: '/create/kkxstreamlivetvimage.jpg' },
+  { label: 'Super Mario Bros', path: '/create/supermariobrosimage.png' },
   { label: 'Logo GIF', path: '/assets/aistudio/Mukesh_ghost_style_1ce595af.gif' }
 ];
 

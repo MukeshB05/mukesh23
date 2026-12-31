@@ -190,24 +190,15 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     previewUrl: 'https://kkxstreamlive.pages.dev'
   },
   {
-    id: 'live-sports',
-    title: '🔴LIVE Sports',
-    description: 'Live Sports Channel',
-    image: 'https://i.ibb.co/5KsJLFb/Live-sports.jpg',
-    imageAlt: 'Live Sports',
-    ctaLabel: 'Watch',
-    href: '#portfolio',
-    disabled: true
-  },
-  {
-    id: 'online-radio',
-    title: 'Online Radio',
-    description: 'Online FM Radio',
-    image: 'https://i.ibb.co/5BDjrh5/Online-Radio.jpg',
-    imageAlt: 'Online Radio',
-    ctaLabel: 'Coming Soon',
-    href: '#portfolio',
-    disabled: true
+    id: 'super-mario-bros',
+    title: 'Super Mario Bros',
+    description:
+      'Play the full online classic side-scrolling Super Mario Bros game with no limits! Features 4 Worlds (8 stages) including Overworld, Underground, Sky, Sunset & Castle Boss arenas, warp pipe bonus rooms, Mushroom/Fire Flower/Star power-ups, Unlimited Lives mode, all stages unlocked, chiptune audio, and full desktop & mobile controls.',
+    image: '/create/supermariobrosimage.png',
+    imageAlt: 'Super Mario Bros',
+    imageFit: 'contain',
+    ctaLabel: 'Play Now',
+    href: '/mario'
   }
 ];
 

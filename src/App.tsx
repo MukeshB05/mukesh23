@@ -6,6 +6,7 @@ import { ContactSection } from './components/ContactSection';
 import { CursorFollower } from './components/CursorFollower';
 import { HeroSection } from './components/HeroSection';
 import { Loader } from './components/Loader';
+import { MarioGamePage } from './components/MarioGamePage';
 import { Navigation } from './components/Navigation';
 import { PortfolioSection } from './components/PortfolioSection';
 import { THEMES } from './data/siteData';
@@ -17,6 +18,12 @@ function isAdminLocation(): boolean {
   return path === '/admin' || hash === 'admin';
 }
 
+function isMarioLocation(): boolean {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const hash = window.location.hash.replace(/^#/, '');
+  return path === '/mario' || path === '/mario/index.html' || hash === 'mario';
+}
+
 function getInitialSection(): SectionId {
   const hash = window.location.hash.replace(/^#/, '');
   const valid = Object.values(SectionId) as string[];
@@ -26,6 +33,7 @@ function getInitialSection(): SectionId {
 export function App() {
   const [activeSection, setActiveSection] = useState<SectionId>(getInitialSection);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminLocation);
+  const [isMarioRoute, setIsMarioRoute] = useState<boolean>(isMarioLocation);
   const [themeId, setThemeId] = useState<ThemeId>(ThemeId.Red);
   const [menuOpen, setMenuOpen] = useState(false);
   const [breakerKey, setBreakerKey] = useState(0);
@@ -47,8 +55,10 @@ export function App() {
   useEffect(() => {
     const handleLocationChange = () => {
       const admin = isAdminLocation();
+      const mario = isMarioLocation();
       setIsAdminRoute(admin);
-      if (!admin) {
+      setIsMarioRoute(mario);
+      if (!admin && !mario) {
         setActiveSection(getInitialSection());
       }
       window.scrollTo({ top: 0 });
@@ -68,6 +78,13 @@ export function App() {
     setIsAdminRoute(false);
     setActiveSection(SectionId.Blog);
     window.history.replaceState(null, '', '/#blog');
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const handleExitMario = useCallback(() => {
+    setIsMarioRoute(false);
+    setActiveSection(SectionId.Portfolio);
+    window.history.replaceState(null, '', '/#portfolio');
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -108,6 +125,10 @@ export function App() {
         onPostsChanged={() => setBlogRefreshKey((prev) => prev + 1)}
       />
     );
+  }
+
+  if (isMarioRoute) {
+    return <MarioGamePage onExit={handleExitMario} />;
   }
 
   return (
