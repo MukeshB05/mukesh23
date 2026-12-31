@@ -162,6 +162,9 @@ export class MarioGameEngine {
   private savedMainTiles: number[][] | null = null;
   private savedMainCoins: CoinPickup[] | null = null;
   private savedMainEnemies: EnemyEntity[] | null = null;
+  private savedMainPlatforms: MovingPlatform[] | null = null;
+  private highScoreDirty = false;
+  private lastSaveTime = 0;
 
   private entitySeq = 1;
   private score = 0;
@@ -347,6 +350,7 @@ export class MarioGameEngine {
     this.savedMainTiles = null;
     this.savedMainCoins = null;
     this.savedMainEnemies = null;
+    this.savedMainPlatforms = null;
 
     this.tiles = cloneZoneTiles(this.zone);
     this.coinPickups = this.zone.coins.map((c) => ({ tx: c.tx, ty: c.ty, collected: false }));
@@ -564,8 +568,9 @@ export class MarioGameEngine {
 
   private emitHud(force: boolean) {
     if (!force && this.mode === 'TITLE') return;
-    if (this.score > this.progress.highScore) {
-      this.progress.highScore = this.score;
+    if (this.highScoreDirty && (force || this.globalTime - this.lastSaveTime >= 1.2)) {
+      this.highScoreDirty = false;
+      this.lastSaveTime = this.globalTime;
       saveProgress(this.progress);
     }
     const boss = this.enemies.find((e) => e.kind === 'boss' && e.alive);
@@ -598,6 +603,7 @@ export class MarioGameEngine {
     this.score += points;
     if (this.score > this.progress.highScore) {
       this.progress.highScore = this.score;
+      this.highScoreDirty = true;
     }
     if (x !== undefined && y !== undefined) {
       this.floatingTexts.push({
@@ -1170,12 +1176,14 @@ export class MarioGameEngine {
       this.savedMainTiles = this.tiles;
       this.savedMainCoins = this.coinPickups;
       this.savedMainEnemies = this.enemies;
+      this.savedMainPlatforms = this.platforms;
       this.zone = this.level.bonusZone;
       this.tiles = cloneZoneTiles(this.zone);
       this.coinPickups = this.zone.coins.map((c) => ({ tx: c.tx, ty: c.ty, collected: false }));
       this.enemies = [];
       this.platforms = [];
       this.items = [];
+      this.projectiles = [];
       this.player.x = w.targetX * TILE_SIZE;
       this.player.y = w.targetY * TILE_SIZE;
       this.player.vx = 0;
@@ -1187,13 +1195,18 @@ export class MarioGameEngine {
       this.tiles = this.savedMainTiles;
       this.coinPickups = this.savedMainCoins ?? [];
       this.enemies = this.savedMainEnemies ?? [];
+      this.platforms = this.savedMainPlatforms ?? [];
       this.savedMainTiles = null;
       this.savedMainCoins = null;
       this.savedMainEnemies = null;
+      this.savedMainPlatforms = null;
+      this.items = [];
+      this.projectiles = [];
       this.player.x = w.targetX * TILE_SIZE;
       this.player.y = w.targetY * TILE_SIZE - this.player.h;
       this.player.vx = 0;
-      this.player.vy = w.exitDir === 'up' ? -260 : 0;
+      this.player.vy = w.exitDir === 'up' ? -220 : 0;
+      this.player.invulnTimer = Math.max(this.player.invulnTimer, 0.9);
       this.audio.startMusic(this.zone.theme);
     }
   }
@@ -1675,6 +1688,13 @@ export class MarioGameEngine {
       drawCastleLandmark(ctx, (this.zone.castleDoorTx - 2) * TILE_SIZE, 12 * TILE_SIZE);
     }
 
+    // Draw piranha plants behind pipes so they emerge cleanly from the rim
+    for (const e of this.enemies) {
+      if (e.kind !== 'piranha' || !e.alive) continue;
+      if (e.x + e.w < this.camX - 40 || e.x > this.camX + VIEW_WIDTH + 40) continue;
+      drawEnemy(ctx, e, this.globalTime);
+    }
+
     // Draw visible tiles only
     const startCol = Math.max(0, Math.floor(this.camX / TILE_SIZE) - 1);
     const endCol = Math.min(this.zone.cols - 1, Math.ceil((this.camX + VIEW_WIDTH) / TILE_SIZE) + 1);
@@ -1741,8 +1761,9 @@ export class MarioGameEngine {
       drawItem(ctx, item, this.globalTime);
     }
 
-    // Draw enemies
+    // Draw non-piranha enemies
     for (const e of this.enemies) {
+      if (e.kind === 'piranha') continue;
       if (e.x + e.w < this.camX - 40 || e.x > this.camX + VIEW_WIDTH + 40) continue;
       drawEnemy(ctx, e, this.globalTime);
     }

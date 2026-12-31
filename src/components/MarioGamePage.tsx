@@ -32,11 +32,13 @@ const INITIAL_HUD: HudSnapshot = {
 };
 
 export function MarioGamePage({ onExit }: MarioGamePageProps) {
+  const shellRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<MarioGameEngine | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [showStageSelect, setShowStageSelect] = useState(false);
   const [touchState, setTouchState] = useState<Record<string, boolean>>({});
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -52,9 +54,68 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
   }, []);
 
   useEffect(() => {
+    const syncFullscreen = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    syncFullscreen();
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
+    };
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const el = shellRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
+
+    const currentlyFull = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
+    try {
+      if (currentlyFull) {
+        if (doc.exitFullscreen) await doc.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        setIsFullscreen(false);
+      } else if (el && (el.requestFullscreen || el.webkitRequestFullscreen)) {
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        setIsFullscreen(true);
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (mode: string) => Promise<void>;
+        };
+        if (orientation?.lock) {
+          orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        setIsFullscreen((prev) => !prev);
+      }
+    } catch {
+      // Fallback: CSS fullscreen layout fills the viewport smoothly even in iOS Safari / iframes
+      setIsFullscreen((prev) => !prev);
+    }
+  };
+
+  useEffect(() => {
     const mapKey = (
       code: string
-    ): 'left' | 'right' | 'up' | 'down' | 'jump' | 'run' | 'fire' | 'pause' | 'mute' | null => {
+    ):
+      | 'left'
+      | 'right'
+      | 'up'
+      | 'down'
+      | 'jump'
+      | 'run'
+      | 'fire'
+      | 'pause'
+      | 'mute'
+      | 'fullscreen'
+      | null => {
       switch (code) {
         case 'ArrowLeft':
         case 'KeyA':
@@ -82,6 +143,8 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
           return 'pause';
         case 'KeyM':
           return 'mute';
+        case 'KeyF':
+          return 'fullscreen';
         default:
           return null;
       }
@@ -107,12 +170,16 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
         engine.toggleMute();
         return;
       }
+      if (action === 'fullscreen') {
+        void toggleFullscreen();
+        return;
+      }
       engine.setInputKey(action, true);
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
       const action = mapKey(e.code);
-      if (!action || action === 'pause' || action === 'mute') return;
+      if (!action || action === 'pause' || action === 'mute' || action === 'fullscreen') return;
       engineRef.current?.setInputKey(action, false);
     };
 
@@ -150,6 +217,13 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
     onPointerCancel: () => {
       setTouchState((prev) => ({ ...prev, [control]: false }));
       engineRef.current?.setInputKey(control, false);
+    },
+    onLostPointerCapture: () => {
+      setTouchState((prev) => ({ ...prev, [control]: false }));
+      engineRef.current?.setInputKey(control, false);
+    },
+    onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
     }
   });
 
@@ -166,8 +240,15 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
         ? 'SUPER'
         : 'SMALL';
 
+  const isActivePlay = (hud.mode === 'PLAYING' || hud.mode === 'WARPING') && !showStageSelect;
+
   return (
-    <div className="mario-shell" role="application" aria-label="Super Mario Bros Endless Edition">
+    <div
+      ref={shellRef}
+      className={`mario-shell ${isFullscreen ? 'is-fullscreen' : ''} ${isActivePlay ? 'is-playing' : 'is-menu'}`}
+      role="application"
+      aria-label="Super Mario Bros Endless Edition"
+    >
       {/* Top Arcade HUD Bar */}
       <header className="mario-hud">
         <div className="mario-hud-left">
@@ -183,7 +264,7 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
             <span className="mario-stat-label">SCORE</span>
             <span className="mario-stat-val">{String(hud.score).padStart(6, '0')}</span>
           </div>
-          <div className="mario-stat">
+          <div className="mario-stat mario-stat-coins">
             <span className="mario-stat-label">COINS</span>
             <span className="mario-stat-val">● {String(hud.coins).padStart(2, '0')}</span>
           </div>
@@ -227,6 +308,14 @@ export function MarioGamePage({ onExit }: MarioGamePageProps) {
             aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
           >
             {hud.muted ? 'Muted' : 'Sound'}
+          </button>
+          <button
+            type="button"
+            className="mario-btn mario-btn-ghost mario-btn-fullscreen"
+            onClick={() => void toggleFullscreen()}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          >
+            {isFullscreen ? 'Exit Full' : 'Full'}
           </button>
           {hud.mode === 'PLAYING' || hud.mode === 'PAUSED' ? (
             <button

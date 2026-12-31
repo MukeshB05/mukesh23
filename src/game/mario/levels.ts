@@ -239,7 +239,7 @@ function buildLevel1_1(): LevelDefinition {
       flagTx: 121,
       castleDoorTx: 125
     },
-    bonusZone: buildBonusRoom('underground', 55, 7)
+    bonusZone: buildBonusRoom('underground', 50, 11)
   };
 }
 
@@ -294,9 +294,9 @@ function buildLevel1_2(): LevelDefinition {
   tiles[4][81] = TileType.Question1Up;
   addCoinRow(coins, 77, 9, 7);
 
-  // Vertical pit + horizontal shuttle
+  // Vertical pit + horizontal shuttle (centered safely inside pit)
   carvePit(tiles, 90, 6);
-  platforms.push({ tx: 91, ty: 10, widthTiles: 3, kind: 'horizontal', rangeTiles: 2.2, speed: 2.0 });
+  platforms.push({ tx: 91.5, ty: 10, widthTiles: 3, kind: 'horizontal', rangeTiles: 1.3, speed: 1.9 });
   addCoinArc(coins, 90, 96, 8, 2);
 
   // Exit staircase & flagpole
@@ -369,15 +369,15 @@ function buildLevel2_1(): LevelDefinition {
   enemies.push({ kind: 'piranha', tx: 44.5, ty: 7.1 });
   enemies.push({ kind: 'koopa', tx: 49, ty: 8.8 });
 
-  // Moving sky lifts section
+  // Moving sky lifts section (comfortable gaps)
   platforms.push(
-    { tx: 55, ty: 9, widthTiles: 3, kind: 'horizontal', rangeTiles: 2.5, speed: 2.1 },
-    { tx: 64, ty: 8, widthTiles: 3, kind: 'vertical', rangeTiles: 2.2, speed: 1.9, phase: 1.2 },
-    { tx: 71, ty: 9, widthTiles: 3, kind: 'fall', rangeTiles: 0, speed: 0 }
+    { tx: 55.5, ty: 9, widthTiles: 3, kind: 'horizontal', rangeTiles: 1.8, speed: 1.9 },
+    { tx: 63, ty: 8, widthTiles: 3, kind: 'vertical', rangeTiles: 2.0, speed: 1.8, phase: 1.2 },
+    { tx: 69.5, ty: 9, widthTiles: 3, kind: 'fall', rangeTiles: 0, speed: 0 }
   );
   addCoinRow(coins, 56, 5, 6);
-  addCoinRow(coins, 64, 4, 5);
-  addCoinRow(coins, 71, 3, 6);
+  addCoinRow(coins, 63, 4, 5);
+  addCoinRow(coins, 69, 3, 6);
 
   // Upper/lower split cloud deck
   fillRect(tiles, 76, 11, 14, 3, TileType.Ground);
@@ -554,10 +554,10 @@ function buildLevel3_1(): LevelDefinition {
   tiles[9][64] = TileType.QuestionPower;
   addCoinRow(coins, 65, 6, 5);
 
-  // Elevated shuttle platform across canyon
+  // Elevated shuttle platform across canyon (no wall clipping)
   carvePit(tiles, 80, 9);
   platforms.push(
-    { tx: 81, ty: 10, widthTiles: 3, kind: 'horizontal', rangeTiles: 2.8, speed: 2.4 }
+    { tx: 83, ty: 10, widthTiles: 3, kind: 'horizontal', rangeTiles: 2.2, speed: 2.2 }
   );
   addCoinRow(coins, 81, 7, 7);
 
@@ -601,7 +601,7 @@ function buildLevel3_1(): LevelDefinition {
       flagTx: 124,
       castleDoorTx: 128
     },
-    bonusZone: buildBonusRoom('underground', 38, 7)
+    bonusZone: buildBonusRoom('underground', 34, 11)
   };
 }
 
